@@ -194,7 +194,7 @@ public final class ForgeSmokeMain {
         if(entries.size()!=3)throw new AssertionError("Expected both fail timing samples");
         for(int n=1;n<=2;n++){
             Object e=entries.get(n);int expected=n==1?9:12;double coordinate=n==1?-24.123:-25.456;
-            if(!"Fail Tap/4b".equals(entry.getMethod("getLabel").invoke(e))||(Integer)entry.getMethod("getTicksElapsed").invoke(e)!=expected||Math.abs((Double)entry.getMethod("getCoordinate").invoke(e)-coordinate)>1e-6)throw new AssertionError("Wrong fail coordinate/timing at "+expected);
+            if(!(n==1?"Fail Tap":"Fail 4b").equals(entry.getMethod("getLabel").invoke(e))||(Integer)entry.getMethod("getTicksElapsed").invoke(e)!=expected||Math.abs((Double)entry.getMethod("getCoordinate").invoke(e)-coordinate)>1e-6)throw new AssertionError("Wrong fail coordinate/timing at "+expected);
         }
         active.setBoolean(null,true);tick.setInt(null,111);fail.invoke(null,0.0,"Test",-1.0);
         entries=(java.util.List<?>)tracker.getMethod("getEntries").invoke(null);

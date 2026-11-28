@@ -18,6 +18,7 @@ public final class IslandOverlay {
     private static C_41102159 builtModel;
     private static int x,y,z,startX,startY,startZ,finishX,finishY,finishZ,rotation;private static boolean dirty,preview;
     private static IslandParts parts;
+    private static boolean finishVisible=true;
     private static IslandTemplate deckTemplate;private static int[][] decks;
     private static final C_93396801.C_25517371[] meshes=new C_93396801.C_25517371[2];
     private static IslandConnectedTextures connectedTextures=new IslandConnectedTextures();private static boolean connectedDirty;
@@ -28,14 +29,14 @@ public final class IslandOverlay {
     private static Path libraryFile;
     private static IslandReplacement.Mask target=IslandReplacement.EMPTY;
     private static IslandReplacement.Mask originalMask=IslandReplacement.EMPTY;
-    private static final class Backup {final String server=placedServer;IslandTemplate template;int x,y,z,fx,fy,fz,sx,sy,sz,turn;C_34399650 world;Path file;IslandReplacement.Mask mask,baseMask;Backup(){template=active;this.x=IslandOverlay.x;this.y=IslandOverlay.y;this.z=IslandOverlay.z;fx=finishX;fy=finishY;fz=finishZ;sx=startX;sy=startY;sz=startZ;turn=rotation;world=placedWorld;file=libraryFile;mask=IslandReplacement.current();baseMask=originalMask;}}
+    private static final class Backup {final String server=placedServer;boolean finishVisible=IslandOverlay.finishVisible;IslandTemplate template;int x,y,z,fx,fy,fz,sx,sy,sz,turn;C_34399650 world;Path file;IslandReplacement.Mask mask,baseMask;Backup(){template=active;this.x=IslandOverlay.x;this.y=IslandOverlay.y;this.z=IslandOverlay.z;fx=finishX;fy=finishY;fz=finishZ;sx=startX;sy=startY;sz=startZ;turn=rotation;world=placedWorld;file=libraryFile;mask=IslandReplacement.current();baseMask=originalMask;}}
     private static String failure="";
     private static String autoStatus="";
     public static String autoStatus(){return autoStatus;}
     public static boolean beginAutoPreview(IslandTemplate template){beginPreview(template);return autoFit();}
     public static void applyAttemptIsland(IslandTemplate template,Path file){
         IslandAutoFit.Result found=IslandAutoFit.forAttempt(template);show(template,true);IslandAutoPlacement.Plan p=found.plan;
-        target=originalMask=found.mask;x=p.x;y=p.y;z=p.z;rotation=p.rotation;startX=startY=startZ=0;finishX=p.finishX;finishY=p.finishY;finishZ=p.finishZ;
+        finishVisible=found.end!=null;target=originalMask=found.mask;x=p.x;y=p.y;z=p.z;rotation=p.rotation;startX=startY=startZ=0;finishX=p.finishX;finishY=p.finishY;finishZ=p.finishZ;
         if(file!=null)libraryFile(file);IslandReplacement.set(target);moved();edits=new IslandEditHistory(editLayout());autoStatus=found.summary;confirm();
     }
     private static boolean onNativeFootprint(IslandReplacement.Mask mask){C_57778754 viewer=ReplaySession.viewer();if(viewer==null||mask.empty())return false;int px=(int)Math.floor(viewer.f_78826675),pz=(int)Math.floor(viewer.f_97691941);for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++)if(mask.containsColumn(px+dx,pz+dz))return true;return false;}
@@ -52,19 +53,23 @@ public final class IslandOverlay {
     public static boolean autoFit(){
         if(active==null)return false;
         try{IslandAutoFit.Result found=IslandAutoFit.detect(active);IslandAutoPlacement.Plan p=found.plan;beginEditDrag();try{
-            target=originalMask=found.mask;x=p.x;y=p.y;z=p.z;rotation=p.rotation;startX=startY=startZ=0;finishX=p.finishX;finishY=p.finishY;finishZ=p.finishZ;
+            finishVisible=found.end!=null;target=originalMask=found.mask;x=p.x;y=p.y;z=p.z;rotation=p.rotation;startX=startY=startZ=0;finishX=p.finishX;finishY=p.finishY;finishZ=p.finishZ;
             IslandReplacement.set(target);moved();
         }finally{endEditDrag();}edits=new IslandEditHistory(editLayout());autoStatus=found.summary;return true;
-        }catch(IllegalArgumentException ex){autoStatus=ex.getMessage();return false;}
+        }catch(IllegalArgumentException ex){finishVisible=false;dirty=true;autoStatus=ex.getMessage();return false;}
     }
     public static String failure(){return failure;}
     public static boolean enabled(){return active!=null;}
     public static IslandTemplate activeTemplate(){return active;}
+    public static void invalidateModels(){dirty=true;failure="";}
     public static IslandBox copyBounds(){if(active==null)return null;int[] b=sceneBounds();return new IslandBox(x+b[0],y+b[1],z+b[2],b[3]-b[0],b[4]-b[1],b[5]-b[2]);}
-    public static C_15815210 visibleState(int wx,int wy,int wz,C_15815210 fallback){if(active!=null){int[] local=IslandRotation.point(wx-x,wz-z,active.anchorX,active.anchorZ,-rotation);for(int group=1;group>=0;group--){Integer index=stateIndex.get(key(local[0]-(group==1?finishX:startX),wy-y-(group==1?finishY:startY),local[1]-(group==1?finishZ:startZ)));if(index!=null&&(parts.finish[index]?1:0)==group)return states[index];}}return IslandReplacement.hidden(wx,wy,wz)?C_81592558.m_64320102(0).m_52891069():fallback;}
+    private static int visibleIndex(int wx,int wy,int wz){
+        if(active!=null){int[] local=IslandRotation.point(wx-x,wz-z,active.anchorX,active.anchorZ,-rotation);for(int group=hasFinish()?1:0;group>=0;group--){Integer index=stateIndex.get(key(local[0]-(group==1?finishX:startX),wy-y-(group==1?finishY:startY),local[1]-(group==1?finishZ:startZ)));if(index!=null&&(parts.finish[index]?1:0)==group)return index;}}return -1;
+    }
+    public static C_15815210 visibleState(int wx,int wy,int wz,C_15815210 fallback){int index=visibleIndex(wx,wy,wz);if(index>=0)return states[index];return IslandReplacement.hidden(wx,wy,wz)?C_81592558.m_64320102(0).m_52891069():fallback;}
     public static int rotation(){return rotation*90;}
     public static void rotate(){rotation=(rotation+1)%4;moved();}
-    public static boolean hasFinish(){return parts!=null&&parts.paired;}
+    public static boolean hasFinish(){return parts!=null&&parts.paired&&finishVisible;}
     public static int gap(){if(!hasFinish())return 0;int[][] b=deckTemplate==active?decks:parts.bounds;int axis=parts.axis==0?0:2,delta=parts.axis==0?finishX-startX:finishZ-startZ;return parts.direction>0?b[1][axis]+delta-b[0][axis+3]:b[0][axis]-b[1][axis+3]-delta;}
     public static int bridgeHeight(){if(!hasFinish())return 0;int[][] b=deckTemplate==active?decks:parts.bounds;return b[1][4]+finishY-b[0][4]-startY;}
     public static int finishHeight(){return finishY;}
@@ -90,6 +95,9 @@ public final class IslandOverlay {
         Backup previous=new Backup();boolean oldFocus=IslandReplacement.focus();
         try{
             beginPreview(template,presetTarget);
+            // Saved paired layouts must also verify the current native arrival.
+            finishVisible=false;
+            try{IslandAutoFit.Result found=IslandAutoFit.detect(template);finishVisible=found.end!=null;target=originalMask=found.mask;IslandReplacement.set(target);}catch(IllegalArgumentException unavailable){}
             if(layout.stableAnchor&&!originalMask.empty()){
                 x=originalMask.presetX-template.anchorX;
                 y=originalMask.presetY-template.anchorY;
@@ -133,7 +141,7 @@ public final class IslandOverlay {
     public static void replaceHere(){if(active==null||target.empty())return;int[] anchor=IslandRotation.point(active.anchorX+startX,active.anchorZ+startZ,active.anchorX,active.anchorZ,rotation);x=target.attachX-anchor[0];y=target.surface-active.anchorY-startY;z=target.attachZ-anchor[1];IslandReplacement.set(target);moved();}
     public static void confirm(){refreshMask();preview=false;backup=null;if(active!=null)AttemptRandomizer.placementConfirmed(active,libraryFile,layout());}
     public static void refreshMask(){maskRefreshAt=0;if(connectedDirty&&connectedTextures.enabled())dirty=true;connectedDirty=false;if(active==null||!replacing())return;List<IslandBox> boxes=new ArrayList<>();for(int group=0;group<(hasFinish()?2:1);group++){int[] b=parts.bounds[group].clone();if(group==1){b[0]+=finishX;b[3]+=finishX;b[1]+=finishY;b[4]+=finishY;b[2]+=finishZ;b[5]+=finishZ;}else{b[0]+=startX;b[3]+=startX;b[1]+=startY;b[4]+=startY;b[2]+=startZ;b[5]+=startZ;}b=IslandRotation.bounds(b,active.anchorX,active.anchorZ,rotation);boxes.add(new IslandBox(x+b[0],y+b[1],z+b[2],b[3]-b[0],b[4]-b[1],b[5]-b[2]));}target=IslandReplacement.extend(originalMask,boxes);IslandReplacement.set(target);}
-    public static void cancel(){Backup previous=backup;backup=null;preview=false;disable();if(previous!=null&&previous.template!=null&&previous.world==ReplaySession.sourceWorld()){show(previous.template,true);x=previous.x;y=previous.y;z=previous.z;finishX=previous.fx;finishY=previous.fy;finishZ=previous.fz;startX=previous.sx;startY=previous.sy;startZ=previous.sz;rotation=previous.turn;libraryFile=previous.file;target=previous.mask;originalMask=previous.baseMask;IslandReplacement.set(previous.mask);}}
+    public static void cancel(){Backup previous=backup;backup=null;preview=false;disable();if(previous!=null&&previous.template!=null&&previous.world==ReplaySession.sourceWorld()){show(previous.template,true);finishVisible=previous.finishVisible;x=previous.x;y=previous.y;z=previous.z;finishX=previous.fx;finishY=previous.fy;finishZ=previous.fz;startX=previous.sx;startY=previous.sy;startZ=previous.sz;rotation=previous.turn;libraryFile=previous.file;target=previous.mask;originalMask=previous.baseMask;IslandReplacement.set(previous.mask);}}
     public static void nudge(int right,int up,int forward){C_57778754 camera=ReplaySession.viewer();if(camera==null)return;double yaw=Math.toRadians(camera.f_80130373);move((int)Math.round(-Math.cos(yaw)*right-Math.sin(yaw)*forward),up,(int)Math.round(-Math.sin(yaw)*right+Math.cos(yaw)*forward));}
     public static String description(){return active==null?"No scenery active":active.name+" @ "+x+", "+y+", "+z;}
     public static String corners(){return "Corner 1: "+pos(first)+"  /  Corner 2: "+pos(second);}
@@ -169,7 +177,8 @@ public final class IslandOverlay {
         if(!box.valid())throw new IllegalArgumentException("Invalid copy bounds");C_34399650 world=ReplaySession.viewWorld();if(world==null)throw new IllegalArgumentException("Join a world first");
         List<IslandTemplate.Block> result=new ArrayList<>();for(int x=0;x<box.width;x++)for(int y=0;y<box.height;y++)for(int z=0;z<box.depth;z++){
             C_32594356 pos=new C_32594356(box.x+x,box.y+y,box.z+z);boolean loaded=world.m_09893682(pos);if(!loaded&&!ReplaySession.active()&&active==null)throw new IllegalArgumentException("Selection extends beyond loaded terrain");C_15815210 state=visibleState(box.x+x,box.y+y,box.z+z,loaded?world.m_77852500(pos):C_81592558.m_64320102(0).m_52891069());C_81592558 block=state.m_41958956();if(block.m_43136364()!=3)continue;
-            result.add(new IslandTemplate.Block(x,y,z,C_81592558.f_83036452.m_55287479(block).toString(),block.m_14593609(state)));if(result.size()>IslandTemplate.MAX_BLOCKS)throw new IllegalArgumentException("Too many blocks. Make the selection smaller.");
+            int index=visibleIndex(box.x+x,box.y+y,box.z+z);IslandTemplate.Block source=index<0?null:active.blocks.get(index);
+            result.add(new IslandTemplate.Block(x,y,z,source==null?C_81592558.f_83036452.m_55287479(block).toString():source.key,source==null?block.m_14593609(state):source.meta));if(result.size()>IslandTemplate.MAX_BLOCKS)throw new IllegalArgumentException("Too many blocks. Make the selection smaller.");
         }return new IslandTemplate(name,box.width,box.height,box.depth,box.x,box.y,box.z,result);
     }
     public static IslandTemplate fromReplay(String name,ReplayData replay,boolean finish){
@@ -186,17 +195,22 @@ public final class IslandOverlay {
         return new IslandTemplate(name,mx-ox+1,my-oy+1,mz-oz+1,ox,oy,oz,blocks,Math.max(0,Math.min(mx-ox,(int)Math.floor(point.x)-ox)),Math.max(0,Math.min(my-oy+13,(int)Math.round(point.y)-oy)),Math.max(0,Math.min(mz-oz,(int)Math.floor(point.z)-oz)),both);
     }
     public static void show(IslandTemplate template,boolean original){
-        if(!BridgeConfig.modEnabled)throw new IllegalArgumentException("Enable BridgeTap in OneClient first");
+        if(!BridgeConfig.modEnabled)throw new IllegalArgumentException("Enable BridgeTap in BridgeTapClient first");
         connectedTextures=new IslandConnectedTextures();connectedDirty=false;
         Minecraft mc=Minecraft.m_20213497();C_57778754 viewer=ReplaySession.viewer();if(viewer==null)throw new IllegalArgumentException("Join a world before placing scenery");
+        List<String> modern=new ArrayList<>();for(IslandTemplate.Block b:template.blocks)if(IslandMaterials.modern(b.key))modern.add(b.key);
+        try{ModernAppearance.prepareIsland(modern);}catch(java.io.IOException ex){throw new IllegalArgumentException(ex.getMessage(),ex);}
         C_15815210[] resolved=new C_15815210[template.blocks.size()];
         for(int i=0;i<resolved.length;i++){
             IslandTemplate.Block b=template.blocks.get(i);C_81592558 block=C_81592558.m_58693857(b.key);
+            // A native state supplies neighbour queries only; modern models are
+            // drawn separately and never inserted into the server's registry.
+            if(IslandMaterials.modern(b.key)){resolved[i]=C_81592558.m_64320102(1).m_52891069();continue;}
             if(block==null||block.m_43136364()!=3||!b.key.equals(C_81592558.f_83036452.m_55287479(block).toString()))throw new IllegalArgumentException("Missing or unsupported block: "+b.key);
             resolved[i]=block.m_28027445(b.meta);
         }
         IslandBlockView view=new IslandBlockView(template,resolved);for(int i=0;i<resolved.length;i++){IslandTemplate.Block b=template.blocks.get(i);resolved[i]=resolved[i].m_41958956().m_43334227(resolved[i],view,new C_32594356(b.x,b.y,b.z));}
-        active=template;states=resolved;parts=new IslandParts(template);decks=new int[2][];decks[0]=IslandAutoPlacement.deck(template,parts,0);if(parts.paired)decks[1]=IslandAutoPlacement.deck(template,parts,1);deckTemplate=template;rotation=0;startX=startY=startZ=0;resetFinish();placedWorld=ReplaySession.sourceWorld();placedServer=PresetServers.canonical(ServerPresets.address());failure="";dirty=true;lastDraw=0;libraryFile=null;
+        finishVisible=true;active=template;states=resolved;parts=new IslandParts(template);decks=new int[2][];decks[0]=IslandAutoPlacement.deck(template,parts,0);if(parts.paired)decks[1]=IslandAutoPlacement.deck(template,parts,1);deckTemplate=template;rotation=0;startX=startY=startZ=0;resetFinish();placedWorld=ReplaySession.sourceWorld();placedServer=PresetServers.canonical(ServerPresets.address());failure="";dirty=true;lastDraw=0;libraryFile=null;
         if(IslandReplacement.focus())IslandReplacement.requestTerrainRebuild();
         Map<Integer,Integer> indexes=new HashMap<>();for(int i=0;i<template.blocks.size();i++){IslandTemplate.Block b=template.blocks.get(i);indexes.put(key(b.x,b.y,b.z),i);}stateIndex=indexes;
         double yaw=Math.toRadians(viewer.f_80130373),distance=Math.max(8,Math.max(template.width,template.depth)*.75);
@@ -231,16 +245,18 @@ public final class IslandOverlay {
             IslandBlockView connectedView=connectedTextures.enabled()&&(meshes[0]==null||hasFinish()&&meshes[1]==null)?new IslandBlockView(active,states,parts,x,y,z,startX,startY,startZ,finishX,finishY,finishZ):null;
             for(int group=0;group<(hasFinish()?2:1);group++){
             if(meshes[group]==null){
-                Set<Integer> opaque=new HashSet<>();for(int i=0;i<states.length;i++)if((parts.finish[i]?1:0)==group&&states[i].m_41958956().m_57757663()){IslandTemplate.Block b=active.blocks.get(i);opaque.add(key(b.x,b.y,b.z));}
+                Set<Integer> opaque=new HashSet<>();for(int i=0;i<states.length;i++)if((parts.finish[i]?1:0)==group&&!IslandMaterials.modern(active.blocks.get(i).key)&&states[i].m_41958956().m_57757663()){IslandTemplate.Block b=active.blocks.get(i);opaque.add(key(b.x,b.y,b.z));}
                 builtModel=mc.m_01427411().m_35215294().m_50076884(states[0]);
                 buffer.m_90389466(GL11.GL_QUADS,C_90362304.f_51724203);
                 try{for(int i=0;i<states.length;i++){
                     if((parts.finish[i]?1:0)!=group)continue;
-                    IslandTemplate.Block b=active.blocks.get(i);C_41102159 model=mc.m_01427411().m_35215294().m_50076884(states[i]);
-                    int tint=states[i].m_41958956().m_51470331(states[i]);
-                    C_32594356 texturePos=connectedView==null?null:new C_32594356(x+b.x+(group==1?finishX:startX),y+b.y+(group==1?finishY:startY),z+b.z+(group==1?finishZ:startZ));
-                    for(C_28786548 face:C_28786548.values())if(!opaque.contains(key(b.x+face.m_48689500(),b.y+face.m_29389506(),b.z+face.m_22521050())))quads(buffer,connectedView==null?model.m_14859469(face):connectedTextures.transform(connectedView,states[i],texturePos,model.m_14859469(face)),b,tint);
-                    quads(buffer,connectedView==null?model.m_89748930():connectedTextures.transform(connectedView,states[i],texturePos,model.m_89748930()),b,tint);
+                    IslandTemplate.Block b=active.blocks.get(i);boolean modernBlock=IslandMaterials.modern(b.key);C_41102159 model=modernBlock?ModernAppearance.islandModel(b.key):mc.m_01427411().m_35215294().m_50076884(states[i]);
+                    if(model==null)throw new IllegalArgumentException("Cannot render modern island block: "+b.key);
+                    int tint=modernBlock?0xFFFFFF:states[i].m_41958956().m_51470331(states[i]);
+                    boolean ctm=connectedView!=null&&!modernBlock;
+                    C_32594356 texturePos=!ctm?null:new C_32594356(x+b.x+(group==1?finishX:startX),y+b.y+(group==1?finishY:startY),z+b.z+(group==1?finishZ:startZ));
+                    for(C_28786548 face:C_28786548.values())if(!opaque.contains(key(b.x+face.m_48689500(),b.y+face.m_29389506(),b.z+face.m_22521050())))quads(buffer,!ctm?model.m_14859469(face):connectedTextures.transform(connectedView,states[i],texturePos,model.m_14859469(face)),b,tint);
+                    quads(buffer,!ctm?model.m_89748930():connectedTextures.transform(connectedView,states[i],texturePos,model.m_89748930()),b,tint);
                 }if(buffer.m_34710145()==0)throw new IllegalStateException("No visible block faces were found");meshes[group]=buffer.m_68005141();}finally{buffer.m_21091689();}
             }
             GL11.glPushMatrix();try{GL11.glTranslated(group==1?finishX:startX,group==1?finishY:startY,group==1?finishZ:startZ);buffer.m_90389466(GL11.GL_QUADS,C_90362304.f_51724203);buffer.m_76351101(meshes[group]);tess.m_70070273();if(preview){int[] box=parts.bounds[group];GL11.glTranslated(box[0],box[1],box[2]);GL11.glPushAttrib(GL11.GL_ENABLE_BIT|GL11.GL_DEPTH_BUFFER_BIT|GL11.GL_CURRENT_BIT|GL11.GL_LINE_BIT);try{outline(box[3]-box[0],box[4]-box[1],box[5]-box[2]);}finally{GL11.glPopAttrib();}}}finally{GL11.glPopMatrix();}

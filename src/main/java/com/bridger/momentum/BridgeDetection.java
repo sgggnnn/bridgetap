@@ -23,14 +23,14 @@ public final class BridgeDetection {
             double fromX, double fromY, double fromZ, double toX, double toY, double toZ,
             boolean xAxis, boolean placements) {
         if (jumpIndex != 1 || elapsedTicks != 9 || !placements) return null;
-        if (openingTicks != 3 && openingTicks != 4) return null;
+        if (openingTicks != 3) return null;
         if (Math.abs((toY - fromY) - 1.0) > 0.12) return null;
         double from = xAxis ? fromX : fromZ, to = xAxis ? toX : toZ;
         double lateral = xAxis ? toZ - fromZ : toX - fromX;
         // Three axial block columns and one block up distinguish a late opening
         // from a two-column tap speed. Floor is deliberate for negative axes.
         if (Math.abs(Math.floor(to) - Math.floor(from)) != 3 || Math.abs(lateral) > 1.0) return null;
-        return openingTicks == 3 ? "5b Late" : "6b Late";
+        return "5b Late";
     }
 
     public static String speedTellyLabel(int ticks,double fromX,double fromY,double fromZ,double toX,double toY,double toZ,boolean xAxis,boolean placements){

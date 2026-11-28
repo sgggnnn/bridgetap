@@ -43,19 +43,34 @@ public final class OneClientConfig extends Config {
     }
     public java.util.List<org.polyfrost.oneconfig.api.config.v1.Property<?>> hudProperties(int type){return NativeHudStyles.properties(type);}
     public void bindHudStyle(int type,Object hud){NativeHudStyles.bind(type,hud);}
-    private void open(C_85740840 screen){Minecraft mc=Minecraft.m_20213497();if(mc.f_28396371!=null)mc.m_52715402(screen);}
-    @Button(title="Bridge statistics",text="Open statistics",category="Replays") public void statistics(){open(new StatisticsScreen(null));}
-    @Button(title="Discord community",text="Join Discord",category="Tools") public void discord(){CommunityLinks.discord();}
-    @Button(title="Failed bridge display",text="Configure",category="HUD") public void failedBridges(){open(new FailureDisplayScreen(null));}
-    @Button(title="Replay library",text="Browse replays",category="Replays") public void replays(){open(ReplayFolderScreen.home());}
-    @Button(title="Island library",text="Browse islands",category="Islands") public void islands(){open(new IslandScreen(null));}
-    @Button(title="Island presets",text="Browse presets",category="Islands") public void presets(){open(new IslandPresetsScreen(null));}
-    @Button(title="Replay storage",text="Auto-save and archive",category="Tools") public void replayStorage(){open(new ReplayStorageScreen(null));}
-    @Button(title="Keybind profiles",text="Manage profiles",category="Tools") public void keybindProfiles(){open(new KeybindProfilesScreen(null));}
-    @Button(title="BridgeTap updates",text="Check updates",category="Tools") public void updates(){UpdateManager.open(null);}
-    @Button(title="Video clips",text="Open",category="Tools") public void clips(){open(new ClipScreen(null));}
-    @Button(title="Block appearance",text="Open",category="Tools") public void blocks(){open(new PlacementAppearanceScreen(null));}
-    @Button(title="Overlay colors",text="Open",category="HUD") public void colors(){NativeHudStyles.edit(0);}
-    @Button(title="OneClient HUD editor",text="Edit HUDs",category="HUD") public void editor(){org.polyfrost.oneconfig.api.hud.v1.HudManager.INSTANCE.openEditor();}
-    @Button(title="All BridgeTap settings",text="Open",category="Tools") public void settings(){open(new BridgeSettingsScreen(null));}
+    @Button(title="Replay library",text="Open",category="Replays") public void menuReplays(){BridgeTapMenus.open("replays");}
+    @Button(title="All tools",text="Open",category="Replays") public void menuTools(){BridgeTapMenus.open("tools");}
+    @Button(title="Import replays",text="Open",category="Replays") public void menuImports(){BridgeTapMenus.open("imports");}
+    @Button(title="Replay details",text="Open",category="Replays") public void menuReplayDetails(){BridgeTapMenus.open("replay-details");}
+    @Button(title="Share a replay",text="Open",category="Replays") public void menuShare(){BridgeTapMenus.open("share");}
+    @Button(title="Replay bookmarks",text="Open",category="Replays") public void menuBookmarks(){BridgeTapMenus.open("bookmarks");}
+    @Button(title="Export replay to video",text="Open",category="Replays") public void menuVideoExport(){BridgeTapMenus.open("video-export");}
+    @Button(title="Failure analysis",text="Open",category="Replays") public void menuFailAnalysis(){BridgeTapMenus.open("fail-analysis");}
+    @Button(title="Statistics",text="Open",category="Replays") public void menuStatistics(){BridgeTapMenus.open("statistics");}
+    @Button(title="Storage and autosave",text="Open",category="Replays") public void menuReplayStorage(){BridgeTapMenus.open("replay-storage");}
+    @Button(title="Island library",text="Open",category="Islands") public void menuIslands(){BridgeTapMenus.open("islands");}
+    @Button(title="Island presets",text="Open",category="Islands") public void menuIslandPresets(){BridgeTapMenus.open("island-presets");}
+    @Button(title="Import a preset",text="Open",category="Islands") public void menuIslandImport(){BridgeTapMenus.open("island-import");}
+    @Button(title="Copy an island from the world",text="Open",category="Islands") public void menuIslandCopy(){BridgeTapMenus.open("island-copy");}
+    @Button(title="Active island materials",text="Open",category="Islands") public void menuIslandMaterials(){BridgeTapMenus.open("island-materials");}
+    @Button(title="Place the active island",text="Open",category="Islands") public void menuIslandPlacement(){BridgeTapMenus.open("island-placement");}
+    @Button(title="Block appearance and sounds",text="Open",category="Appearance") public void menuBlocks(){BridgeTapMenus.open("blocks");}
+    @Button(title="Create a sky overlay",text="Open",category="Appearance") public void menuSky(){BridgeTapMenus.open("sky");}
+    @Button(title="Create a sandstone overlay",text="Open",category="Appearance") public void menuSandstone(){BridgeTapMenus.open("sandstone");}
+    @Button(title="Menu theme and appearance",text="Open",category="Appearance") public void menuTheme(){BridgeTapMenus.open("theme");}
+    @Button(title="Video clips, audio and microphone",text="Open",category="Recording") public void menuClips(){BridgeTapMenus.open("clips");}
+    @Button(title="Keybind profiles",text="Open",category="Settings") public void menuKeybinds(){BridgeTapMenus.open("keybinds");}
+    @Button(title="Failure display",text="Open",category="HUD") public void menuFailureDisplay(){BridgeTapMenus.open("failure-display");}
+    @Button(title="Detailed overlay colors",text="Open",category="HUD") public void menuColors(){BridgeTapMenus.open("colors");}
+    @Button(title="Native HUD editor",text="Open",category="HUD") public void menuHudEditor(){BridgeTapMenus.open("hud-editor");}
+    @Button(title="BridgeTap HUD layout",text="Open",category="HUD") public void menuClassicLayout(){BridgeTapMenus.open("classic-layout");}
+    @Button(title="All BridgeTap settings",text="Open",category="Settings") public void menuSettings(){BridgeTapMenus.open("settings");}
+    @Button(title="Guide and tutorials",text="Open",category="Help") public void menuGuide(){BridgeTapMenus.open("guide");}
+    @Button(title="In-game mod updates",text="Open",category="Help") public void menuUpdates(){BridgeTapMenus.open("updates");}
+    @Button(title="Discord community",text="Open",category="Help") public void menuDiscord(){BridgeTapMenus.open("discord");}
 }

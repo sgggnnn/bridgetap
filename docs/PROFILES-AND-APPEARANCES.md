@@ -32,6 +32,29 @@ The microphone uses a bounded 65-second PCM ring. Saving a clip trims it to the 
 
 Click **Download 26.2** once, or **Import local JAR** to select an existing Minecraft Java 26.2 client archive. BridgeTap downloads the official client resource archive, verifies its published SHA-1 and size (for downloads), and caches it under `config/bridgetap/modern-blocks`. Minecraft code from this archive is never loaded or executed, and no Mojang assets are distributed inside the mod. After the import, search for entries beginning with **modern:**. Applying an appearance reloads textures once.
 
+## Island materials and Bastion
+
+In **Island library**, select an island and open **Materials**. Choose one of its
+current materials on the left, search for a replacement in the middle, then use
+**Replace material**. Repeat for other materials and choose **Save as new island**.
+The original stays in the library. Geometry, attachment points and start/finish
+roles are preserved; modern block keys survive `.btisland` export/import and
+copying a placed island with the selection editor.
+
+Use **Download 26.2** or **Import local JAR** in this screen before choosing
+`modern:` materials. Recipients of a shared modern island need the same resource
+import. These are client-side decorative models, with no new server blocks or
+collisions. Modern blocks use the catalog's representative block state; special
+models may use a cube approximation in the 1.8.9 renderer.
+
+**Bastion** is supplied as a separate `.btisland` file to import. It is not
+installed in **Defaults**. The exact sample installed by the earlier development
+build is moved from Defaults to Imports on the next library refresh. It reuses Default's 715 block positions,
+platform layout and pressure plates, with blackstone, basalt, cracked bricks,
+gilded accents, crying obsidian and crimson roots. It requires the modern resource
+import. Native stair facings and slab halves are retained. Rebuild the bundled
+template with `python scripts/create-bastion-island.py`.
+
 The imported catalog lists **1,198 blocks** with **1,524 representative JSON model parts**. It uses a representative state, not an editor for every modern block-state combination. The legacy model parser/bakery accepts the imported geometry after normalization. **96 special/missing models or textures use a cube/stone approximation**. Block entities, modern render effects, biome tinting and translucent materials cannot be promised to match 26.2 in the 1.8.9 renderer. Modern placement samples are fetched lazily from Mojang's official 26.2 asset index, with SHA-1 verification, and cached locally. Wait for the original-sound status before testing a newly selected modern material. Until its samples are available, the old material fallback is used. The current optional clip-tools ZIP must replace the previous tools when installing 1.8.0 because the loopback sample-clock fix changes its helper checksum. Vanilla 1.8.9 choices use their native sound.
 
 ## Branding and Discord
@@ -47,3 +70,21 @@ Tests use synthetic microphone data and never open the user's recording device. 
 ## Compatibility fixes
 
 The Replay Tools menu is now a four-section screen: selected replay, islands/appearance, recordings, and settings/organization. OneClient uses a separate JSON configuration file instead of colliding with the `config/bridgetap` directory, and its title/icon constructor arguments are corrected. Imported texture aliases are resolved before the 1.8.9 model parser; held items also use the selected block-state geometry when a legacy item model is missing.
+
+### Creation guide and previews
+
+Open **Settings > Guide** or **Tools > Guide** for the complete in-game walkthrough. Choose a card in the lesson gallery. Each lesson has an animated, rotatable 3D diorama with a four-step timeline. Drag the scene to rotate it, scroll to zoom, press Space to pause/play, or click a step/timeline to seek. Replay restarts the demonstration; Try it opens the relevant feature. Escape returns to the gallery. Scenes are simplified local illustrations, not recordings or live-world edits; they do not use Create code or assets.
+
+Settings now groups controls in HUD & layout, Detection, Replay, Visuals, and Tools & support. Menus use an antialiased system sans-serif atlas generated once, translucent surfaces and orange accents. The in-game coordinate HUD and the resource pack manager keep their own fonts.
+
+BridgeTap no longer injects recursive pack discovery or folder-name prefixes into Minecraft's resource-pack repository. The native/OneClient pack manager keeps control of ordering and folder navigation; no pack files or selected-pack priority are rewritten. Restart once after installing this fix to discard the previous repository mixins.
+
+In **Island library > Materials**, the current island and proposed replacement are shown side by side in an isometric preview. Changing the source material, replacement or variant updates the preview before you commit. **View: Top** switches to the surface palette. **Preview in world** shows actual Minecraft models/textures; the compact 3D menu preview uses representative material colors.
+
+**Custom sky overlays** keeps folders on the left, packs in the middle and generator settings on the right. Click a folder to browse its contents; use Parent folder to go back. Search covers all folders and shows the containing folder below each result. Folder browsing does not move files or change active resource packs.
+
+### Generated sky folder
+
+Every new sky overlay is created under `resourcepacks/BridgeTap Sky Overlays/`. Reusing a name creates a numbered ZIP rather than replacing an existing pack. Existing packs are not moved. The sky creator discovers this folder recursively without flattening the native resource-pack manager. Explicit activation loads only the chosen generated ZIP; automatic rediscovery after a resource-pack-manager refresh depends on that manager's support for nested packs.
+
+Tutorials and the compact island preview now use textured faces for supported vanilla materials, directional face shading, a contact shadow, and more detailed characters. Native tutorial textures follow the current resource pack. These remain simplified illustrations: special block geometry and unsupported/newer materials can be approximate. Use Preview in world for actual models.

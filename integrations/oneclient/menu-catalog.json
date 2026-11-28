@@ -1,0 +1,152 @@
+[
+  {
+    "id": "replays",
+    "title": "Replay library",
+    "category": "Replays"
+  },
+  {
+    "id": "tools",
+    "title": "All tools",
+    "category": "Replays"
+  },
+  {
+    "id": "imports",
+    "title": "Import replays",
+    "category": "Replays"
+  },
+  {
+    "id": "replay-details",
+    "title": "Replay details",
+    "category": "Replays"
+  },
+  {
+    "id": "share",
+    "title": "Share a replay",
+    "category": "Replays"
+  },
+  {
+    "id": "bookmarks",
+    "title": "Replay bookmarks",
+    "category": "Replays"
+  },
+  {
+    "id": "video-export",
+    "title": "Export replay to video",
+    "category": "Replays"
+  },
+  {
+    "id": "fail-analysis",
+    "title": "Failure analysis",
+    "category": "Replays"
+  },
+  {
+    "id": "statistics",
+    "title": "Statistics",
+    "category": "Replays"
+  },
+  {
+    "id": "replay-storage",
+    "title": "Storage and autosave",
+    "category": "Replays"
+  },
+  {
+    "id": "islands",
+    "title": "Island library",
+    "category": "Islands"
+  },
+  {
+    "id": "island-presets",
+    "title": "Island presets",
+    "category": "Islands"
+  },
+  {
+    "id": "island-import",
+    "title": "Import a preset",
+    "category": "Islands"
+  },
+  {
+    "id": "island-copy",
+    "title": "Copy an island from the world",
+    "category": "Islands"
+  },
+  {
+    "id": "island-materials",
+    "title": "Active island materials",
+    "category": "Islands"
+  },
+  {
+    "id": "island-placement",
+    "title": "Place the active island",
+    "category": "Islands"
+  },
+  {
+    "id": "blocks",
+    "title": "Block appearance and sounds",
+    "category": "Appearance"
+  },
+  {
+    "id": "sky",
+    "title": "Create a sky overlay",
+    "category": "Appearance"
+  },
+  {
+    "id": "sandstone",
+    "title": "Create a sandstone overlay",
+    "category": "Appearance"
+  },
+  {
+    "id": "theme",
+    "title": "Menu theme and appearance",
+    "category": "Appearance"
+  },
+  {
+    "id": "clips",
+    "title": "Video clips, audio and microphone",
+    "category": "Recording"
+  },
+  {
+    "id": "keybinds",
+    "title": "Keybind profiles",
+    "category": "Settings"
+  },
+  {
+    "id": "failure-display",
+    "title": "Failure display",
+    "category": "HUD"
+  },
+  {
+    "id": "colors",
+    "title": "Detailed overlay colors",
+    "category": "HUD"
+  },
+  {
+    "id": "hud-editor",
+    "title": "Native HUD editor",
+    "category": "HUD"
+  },
+  {
+    "id": "classic-layout",
+    "title": "BridgeTap HUD layout",
+    "category": "HUD"
+  },
+  {
+    "id": "settings",
+    "title": "All BridgeTap settings",
+    "category": "Settings"
+  },
+  {
+    "id": "guide",
+    "title": "Guide and tutorials",
+    "category": "Help"
+  },
+  {
+    "id": "updates",
+    "title": "In-game mod updates",
+    "category": "Help"
+  },
+  {
+    "id": "discord",
+    "title": "Discord community",
+    "category": "Help"
+  }
+]

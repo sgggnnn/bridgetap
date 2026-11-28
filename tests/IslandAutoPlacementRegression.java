@@ -10,6 +10,8 @@ public class IslandAutoPlacementRegression {
   for(int source=0;source<4;source++){
    for(int turn=0;turn<4;turn++)for(int gap:new int[]{16,28,51,83})for(int rise:new int[]{-2,0,3,4}){
     int[] direction=IslandRotation.point(1,0,0,0,turn);IslandAutoPlacement.Point start=new IslandAutoPlacement.Point(-100,65,20),end=new IslandAutoPlacement.Point(-100+direction[0]*(gap+1),65+rise,20+direction[1]*(gap+1));
+    IslandAutoPlacement.Plan onlyStart=IslandAutoPlacement.fitStart(t,start,direction[0],direction[1]);int[] startEdge=IslandRotation.point(ax,az,t.anchorX,t.anchorZ,onlyStart.rotation);
+    check(startEdge[0]+onlyStart.x==start.x&&startEdge[1]+onlyStart.z==start.z&&2+onlyStart.y==start.y,"Start-only placement drift without finish terrain");
     IslandAutoPlacement.Plan plan=IslandAutoPlacement.fit(t,start,end);int[] a=IslandRotation.point(ax,az,t.anchorX,t.anchorZ,plan.rotation),b=IslandRotation.point(bx+plan.finishX,bz+plan.finishZ,t.anchorX,t.anchorZ,plan.rotation);
     check(a[0]+plan.x==start.x&&a[1]+plan.z==start.z&&2+plan.y==start.y,"Start edge drift after rotation");
     check(b[0]+plan.x==end.x&&b[1]+plan.z==end.z&&4+plan.y+plan.finishY==end.y,"Finish edge/gap/height mismatch");
@@ -26,6 +28,11 @@ public class IslandAutoPlacementRegression {
    int[] expected=IslandRotation.point(gap+5,2,0,0,q);check(route!=null&&route.plate&&route.finish.x==expected[0]-100&&route.finish.z==expected[1]+20&&route.finish.y==68,"Native finish detection picked neighbouring start or wrong edge");
   }
   check(IslandAutoDetector.find((x,y,z)->0,0,4,0,4,65,0,0)==null,"Missing terrain must not produce an invented placement");
+  check(IslandAutoDetector.find((x,y,z)->y==64&&x>=0&&x<=4&&z>=0&&z<=4?1:0,0,4,0,4,65,1,0)==null,"Infinite lane with only a start must not invent a finish");
+  Map<Long,Integer> noFinish=new HashMap<>();for(int x=0;x<5;x++)for(int z=0;z<5;z++){noFinish.put(key(x,64,z),1);noFinish.put(key(x+20,64,z),1);}
+  check(IslandAutoDetector.find((x,y,z)->noFinish.getOrDefault(key(x,y,z),0),0,4,0,4,65,1,0)==null,"Neighbouring start without finish plates was accepted as arrival");
+  noFinish.put(key(22,65,2),147);
+  check(IslandAutoDetector.find((x,y,z)->noFinish.getOrDefault(key(x,y,z),0),0,4,0,4,65,0,1)==null,"Arrival from another direction was accepted");
   IslandTemplate original=template();List<IslandTemplate.Block> layered=new ArrayList<>(original.blocks);for(int x=35;x<=48;x++)for(int z=0;z<=8;z++)layered.add(new IslandTemplate.Block(x,0,z,"minecraft:stone",0,1));layered.add(new IslandTemplate.Block(37,4,4,"minecraft:heavy_weighted_pressure_plate",0,1));IslandTemplate plated=new IslandTemplate("Broad underside",49,8,9,0,0,0,layered,4,2,4,true);check(IslandAutoPlacement.deck(plated,new IslandParts(plated),1)[4]==4,"Finish plate must identify the deck above a wider decorative underside");
   System.out.println("PASS 256 decorated deck fits across all template/world orientations, native plate lanes and 16/28/51/83 gaps");
  }

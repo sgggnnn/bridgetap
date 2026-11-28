@@ -14,7 +14,7 @@ public final class IslandAutoDetector {
  public static Route find(Grid g,int minX,int maxX,int minZ,int maxZ,int surface,int preferredX,int preferredZ,int centerX,int centerZ){
   Route best=null;double bestScore=-Double.MAX_VALUE,second=-Double.MAX_VALUE;
   for(int[] d:new int[][]{{1,0},{-1,0},{0,1},{0,-1}}){
-   int dx=d[0],dz=d[1],sx=dx>0?maxX:dx<0?minX:centerX,sz=dz>0?maxZ:dz<0?minZ:centerZ;
+   int dx=d[0],dz=d[1];if((preferredX!=0||preferredZ!=0)&&(dx!=preferredX||dz!=preferredZ))continue;int sx=dx>0?maxX:dx<0?minX:centerX,sz=dz>0?maxZ:dz<0?minZ:centerZ;
    if(!floor(g,sx,surface-1,sz))continue;
    Route candidate=null;int distance=0;double candidateScore=-Double.MAX_VALUE;
    for(int n=5;n<=160;n++)for(int y=Math.min(254,surface+15);y>=Math.max(0,surface-9);y--){
@@ -22,6 +22,7 @@ public final class IslandAutoDetector {
     for(int across=-1;across<=1&&deck;across++)for(int depth=0;depth<2;depth++)if(!floor(g,ex-dz*across+dx*depth,y,ez+dx*across+dz*depth)){deck=false;break;}
     if(!deck)continue;boolean plate=false;
     for(int depth=0;depth<=12&&!plate;depth++){if(!floor(g,ex+dx*depth,y,ez+dz*depth))break;for(int across=-3;across<=3;across++){int id=g.block(ex+dx*depth-dz*across,y+1,ez+dz*depth+dx*across);if(id==147||id==148){plate=true;break;}}}
+    if(!plate)continue;
     double score=(plate?10000:0)-n-Math.abs(y+1-surface)*.01;
     if(score>candidateScore){candidateScore=score;candidate=new Route(new IslandAutoPlacement.Point(sx,surface,sz),new IslandAutoPlacement.Point(ex,y+1,ez),plate);distance=n;}
    }

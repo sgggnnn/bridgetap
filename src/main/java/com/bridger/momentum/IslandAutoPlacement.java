@@ -34,6 +34,13 @@ public final class IslandAutoPlacement {
   for(IslandTemplate.Block b:floor)if((axis==0?b.z:b.x)==row){if(fallback==null||b.x*dx+b.z*dz>fallback.x*dx+fallback.z*dz)fallback=b;boolean wide=true;for(int a=-1;a<=1;a++)for(int depth=0;depth<2;depth++){int x=b.x-dx*depth-dz*a,z=b.z-dz*depth+dx*a;if(!occupied.contains(((long)x<<32)^(z&0xffffffffL)))wide=false;}if(wide&&(best==null||b.x*dx+b.z*dz>best.x*dx+best.z*dz))best=b;}
   if(best==null)best=fallback;return new Point(best.x,box[4],best.z);
  }
+ public static Plan fitStart(IslandTemplate t,Point start,int dx,int dz){
+  IslandParts parts=new IslandParts(t);int axis=parts.paired?parts.axis:1,dir=parts.paired?parts.direction:1,turn=0;
+  for(;turn<4;turn++){int[] vector=IslandRotation.point(axis==0?dir:0,axis==1?dir:0,0,0,turn);if(vector[0]==dx&&vector[1]==dz)break;}
+  if(turn==4)throw new IllegalArgumentException("A cardinal bridge direction is required");
+  Point a=edge(t,parts,0,axis,dir);int[] ra=IslandRotation.point(a.x,a.z,t.anchorX,t.anchorZ,turn);
+  return new Plan(start.x-ra[0],start.y-a.y,start.z-ra[1],turn,0,0,0);
+ }
  public static Plan fit(IslandTemplate t,Point start,Point finish){
   IslandParts parts=new IslandParts(t);int dx=finish.x-start.x,dz=finish.z-start.z;
   if(dx==0&&dz==0)throw new IllegalArgumentException("Distinct bridge platforms are required");

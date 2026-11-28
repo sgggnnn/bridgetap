@@ -10,16 +10,37 @@ import javax.imageio.ImageIO;
 
 /** Renders the real screen paint paths with Minecraft's bitmap font, without GL. */
 public final class UiPreview implements UiCanvas {
-    private final BufferedImage image=new BufferedImage(860,500,BufferedImage.TYPE_INT_ARGB);
+    private final BufferedImage image;
     private final BufferedImage font;
-    private final Graphics2D graphics=image.createGraphics();
+    private final boolean modern;
+    static String textureArchive;
+    private static final java.util.Map<String,BufferedImage> textures=new java.util.HashMap<>();
+    public void texturedPolygon(double[] px,double[] py,String texture,int tint){
+        BufferedImage source=textures.get(texture);
+        if(source==null&&textureArchive!=null)try(ZipFile archive=new ZipFile(textureArchive)){String path="assets/"+texture.replace(':','/');java.util.zip.ZipEntry entry=archive.getEntry(path);if(entry!=null){source=ImageIO.read(archive.getInputStream(entry));textures.put(texture,source);}}catch(Exception ignored){}
+        if(source==null){polygon(px,py,tint);return;}
+        BufferedImage colored=new BufferedImage(source.getWidth(),source.getHeight(),BufferedImage.TYPE_INT_ARGB);
+        for(int y=0;y<source.getHeight();y++)for(int x=0;x<source.getWidth();x++){int c=source.getRGB(x,y),r=((c>>16)&255)*((tint>>16)&255)/255,g=((c>>8)&255)*((tint>>8)&255)/255,b=(c&255)*(tint&255)/255;colored.setRGB(x,y,(c&0xFF000000)|(r<<16)|(g<<8)|b);}
+        Graphics2D draw=(Graphics2D)graphics.create();java.awt.geom.Path2D face=new java.awt.geom.Path2D.Double();face.moveTo(px[0],py[0]);for(int i=1;i<4;i++)face.lineTo(px[i],py[i]);face.closePath();draw.clip(face);
+        AffineTransform transform=new AffineTransform((px[1]-px[0])/source.getWidth(),(py[1]-py[0])/source.getWidth(),(px[3]-px[0])/source.getHeight(),(py[3]-py[0])/source.getHeight(),px[0],py[0]);draw.drawImage(colored,transform,null);draw.dispose();
+    }
+
+    private final Graphics2D graphics;
     private final int[] palette={0,0x0000AA,0x00AA00,0x00AAAA,0xAA0000,0xAA00AA,0xFFAA00,0xAAAAAA,0x555555,0x5555FF,0x55FF55,0x55FFFF,0xFF5555,0xFF55FF,0xFFFF55,0xFFFFFF};
-    UiPreview(BufferedImage font){this.font=font;graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);}
+    UiPreview(BufferedImage font){this(font,false);}
+    UiPreview(BufferedImage font,boolean modern){this(font,modern,860,500);}
+    UiPreview(BufferedImage font,boolean modern,int width,int height){this.font=font;this.modern=modern;image=new BufferedImage(width,height,BufferedImage.TYPE_INT_ARGB);graphics=image.createGraphics();graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);}
+    public void roundedRect(double x,double y,double w,double h,double radius,int color){Graphics2D draw=(Graphics2D)graphics.create();draw.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);draw.setColor(new Color(color,true));draw.fill(new java.awt.geom.RoundRectangle2D.Double(x,y,w,h,radius*2,radius*2));draw.dispose();}
+    public void glassRect(double x,double y,double w,double h,double radius,int fill,int border,float reflection){roundedRect(x,y,w,h,radius,fill);Graphics2D draw=(Graphics2D)graphics.create();draw.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);draw.setStroke(new BasicStroke(1));draw.setColor(new Color(border,true));draw.draw(new java.awt.geom.RoundRectangle2D.Double(x+.5,y+.5,w-1,h-1,radius*2,radius*2));draw.dispose();}
     public void rect(int x,int y,int w,int h,int color){graphics.setColor(new Color(color,true));graphics.fillRect(x,y,w,h);}
     private int charWidth(char c){if(c==' ')return 4;int code=c<256?c:'?',x=(code%16)*8,y=(code/16)*8;for(int col=7;col>=0;col--)for(int row=0;row<8;row++)if((font.getRGB(x+col,y+row)>>>24)>0)return col+2;return 2;}
-    public int width(String s){int result=0;for(int i=0;i<s.length();i++){if(s.charAt(i)=='\u00a7'&&i+1<s.length()){i++;continue;}result+=charWidth(s.charAt(i));}return result;}
+    public int width(String s){if(modern)return MenuTypography.width(s);int result=0;for(int i=0;i<s.length();i++){if(s.charAt(i)=='\u00a7'&&i+1<s.length()){i++;continue;}result+=charWidth(s.charAt(i));}return result;}
     public void text(String s,int x,int y,int color){textScaled(s,x,y,color,1);}
     public void textScaled(String s,int x,int y,int color,float scale){
+        if(modern){
+            float cursor=x;graphics.setFont(MenuTypography.SMALL.deriveFont(12*scale));graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            for(HudText.Span span:HudText.spans(s,color)){graphics.setColor(new Color(span.color,true));graphics.drawString(span.text,cursor,y+graphics.getFontMetrics().getAscent());for(int i=0;i<span.text.length();i++)cursor+=MenuTypography.advance(span.text.charAt(i))*scale;}return;
+        }
         int cursor=0,tint=color;
         for(int i=0;i<s.length();i++){
             char c=s.charAt(i);if(c=='\u00a7'&&i+1<s.length()){int code=Character.digit(s.charAt(++i),16);if(code>=0)tint=0xFF000000|palette[code];continue;}
@@ -29,11 +50,11 @@ public final class UiPreview implements UiCanvas {
         }
     }
     private void save(String name)throws Exception{
-        BufferedImage larger=new BufferedImage(1720,1000,BufferedImage.TYPE_INT_ARGB);Graphics2D g=larger.createGraphics();g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);g.drawImage(image,0,0,1720,1000,null);g.dispose();ImageIO.write(larger,"png",Paths.get(name+".png").toFile());
+        BufferedImage larger=new BufferedImage(image.getWidth()*2,image.getHeight()*2,BufferedImage.TYPE_INT_ARGB);Graphics2D g=larger.createGraphics();g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);g.drawImage(image,0,0,image.getWidth()*2,image.getHeight()*2,null);g.dispose();ImageIO.write(larger,"png",Paths.get(name+".png").toFile());
     }
-    private static UiPreview render(BridgeScreen screen,BufferedImage font,String name)throws Exception{UiPreview canvas=new UiPreview(font);screen.drawPreview(canvas,-10,-10);canvas.save(name);return canvas;}
+    private static UiPreview render(BridgeScreen screen,BufferedImage font,String name)throws Exception{UiPreview canvas=screen instanceof BridgeGlassScreen?new UiPreview(font,true,1120,640):screen instanceof MenuThemeScreen?new UiPreview(font,true,1120,640):screen instanceof SkyOverlayScreen?new UiPreview(font,true,860,720):(screen instanceof BridgeTutorialScreen||screen instanceof ReplayBookmarksScreen)?new UiPreview(font,true,860,620):new UiPreview(font);screen.drawPreview(canvas,-10,-10);canvas.save(name);return canvas;}
     public static void main(String[] args)throws Exception{
-        testDetectionIntegration();
+        textureArchive=args[0];testDetectionIntegration();
         if(ReplayFolders.local().autoServers())ReplayFolders.local().toggleAutoServers();
         BufferedImage font;try(ZipFile z=new ZipFile(args[0])){font=ImageIO.read(z.getInputStream(z.getEntry("assets/minecraft/textures/font/ascii.png")));}
         List<ReplayData.Block> blocks=Arrays.asList(new ReplayData.Block(0,69,0,1,0,0),new ReplayData.Block(0,74,31,1,0,0),new ReplayData.Block(0,69,1,24,0,0,true),new ReplayData.Block(0,74,30,24,0,1,true));
@@ -56,9 +77,9 @@ public final class UiPreview implements UiCanvas {
         library.clickPreview(610,110,0);render(library,font,"descending");if(!"SLOWEST".equals(BridgeConfig.replaySort))throw new AssertionError("Sort direction did not change");
         render(new ReplayToolsScreen(ReplayFolderScreen.home(),new BridgeHistoryScreen(),BridgeTracker.history().recent().get(0)),font,"replay-tools");render(new KeybindProfilesScreen(null),font,"keybind-profiles");render(new ReplayStorageScreen(null),font,"replay-storage");render(new PlacementAppearanceScreen(null),font,"modern-block-import");
         java.lang.reflect.Field createdField=RunHistory.Run.class.getField("created");createdField.setAccessible(true);int statsDay=0;for(RunHistory.Run stat:BridgeTracker.history().recent()){long savedCreated=stat.created;createdField.setLong(stat,System.currentTimeMillis()-(statsDay++%5)*60000L);StatsTracker.record(stat);createdField.setLong(stat,savedCreated);}StatsTracker.request("",null,BridgeStats.Period.TODAY);long statsWait=System.nanoTime()+5000000000L;while((StatsTracker.view()==null||!StatsTracker.current()||StatsTracker.view().totals.attempts<5)&&System.nanoTime()<statsWait)Thread.sleep(10);render(new StatisticsScreen(null),font,"statistics");
-        BridgeSettingsScreen settings=new BridgeSettingsScreen();render(settings,font,"settings");settings.clickPreview(250,246,0);render(settings,font,"pre-jump-velocity-enabled");if(!BridgeConfig.showBridgeVelocity)throw new AssertionError("Pre-jump velocity toggle did not enable");settings.clickPreview(250,246,0);
-        settings.clickPreview(250,411,0);render(settings,font,"both-axes-enabled");if(!BridgeConfig.showBothAxes)throw new AssertionError("Both axes toggle did not enable");settings.clickPreview(250,411,0);
-        settings.clickPreview(250,455,0);render(settings,font,"jump-angle-enabled");if(!BridgeConfig.showJumpAngle)throw new AssertionError("Jump angle toggle did not enable");settings.clickPreview(250,455,0);
+        BridgeSettingsScreen settings=new BridgeSettingsScreen();render(settings,font,"settings");settings.clickPreview(100,183,0);render(settings,font,"detection");settings.clickPreview(500,338,0);render(settings,font,"pre-jump-velocity-enabled");if(!BridgeConfig.showBridgeVelocity)throw new AssertionError("Pre-jump velocity toggle did not enable");settings.clickPreview(500,338,0);
+        settings.clickPreview(500,374,0);render(settings,font,"both-axes-enabled");if(!BridgeConfig.showBothAxes)throw new AssertionError("Both axes toggle did not enable");settings.clickPreview(500,374,0);
+        settings.clickPreview(500,410,0);render(settings,font,"jump-angle-enabled");if(!BridgeConfig.showJumpAngle)throw new AssertionError("Jump angle toggle did not enable");settings.clickPreview(500,410,0);
         UpdateManager.installed="1.7.3";UpdateManager.release=new UpdateRelease("1.8.0","BridgeTap-1.8.0-OneClient.jar",new String(new char[64]).replace('\0','a'),100,false);
         UpdateManager.state=UpdateManager.State.AVAILABLE;render(new UpdateScreen(null),font,"update-available");
         UpdateManager.state=UpdateManager.State.DOWNLOADING;UpdateManager.downloaded=50;render(new UpdateScreen(null),font,"update-downloading");
@@ -99,9 +120,9 @@ public final class UiPreview implements UiCanvas {
         java.lang.reflect.Method current=BridgeHistoryScreen.class.getDeclaredMethod("current");current.setAccessible(true);RunHistory.Run selectedRun=(RunHistory.Run)current.invoke(library);
         String folderId=ReplayFolders.local().create("Training bridges");ReplayFolderScreen folders=new ReplayFolderScreen(library,selectedRun);render(folders,font,"replay-folders");
         java.lang.reflect.Field managerRows=ReplayFolderScreen.class.getDeclaredField("rows");managerRows.setAccessible(true);List<RunHistory.Run> managerRuns=(List<RunHistory.Run>)managerRows.get(folders);int managerIndex=0;for(int i=0;i<managerRuns.size();i++)if(managerRuns.get(i).id.equals(selectedRun.id))managerIndex=i;
-        java.lang.reflect.Field folderPage=ReplayFolderScreen.class.getDeclaredField("page");folderPage.setAccessible(true);folderPage.setInt(folders,managerIndex/9);render(folders,font,"replay-folder-page");folders.clickPreview(250,218+(managerIndex%9)*25,0);folders.dragPreview(80,257);folders.releasePreview();render(folders,font,"replay-folder-moved");
+        java.lang.reflect.Field folderPage=ReplayFolderScreen.class.getDeclaredField("page");folderPage.setAccessible(true);folderPage.setInt(folders,managerIndex/ReplayFolderScreen.PAGE_SIZE);render(folders,font,"replay-folder-page");folders.clickPreview(350,226+(managerIndex%ReplayFolderScreen.PAGE_SIZE)*48,0);folders.dragPreview(80,370);folders.releasePreview();render(folders,font,"replay-folder-moved");
         if(!ReplayFolders.local().folderOf(selectedRun.id).equals(folderId))throw new AssertionError("Move replay button did not update its folder");
-        folders.clickPreview(80,257,0);render(folders,font,"library-folder");
+        folders.clickPreview(80,370,0);render(folders,font,"library-folder");
         if(((List<?>)managerRows.get(folders)).size()!=1)throw new AssertionError("Selecting a folder did not show its contents in the middle table");
         IslandLibrary.save(new IslandTemplate("Practice island",1,1,1,0,64,0,Arrays.asList(new IslandTemplate.Block(0,0,0,"minecraft:sandstone",0))),"saved");
         IslandScreen islands=new IslandScreen(library,selectedRun);render(islands,font,"default-islands");
@@ -127,11 +148,11 @@ public final class UiPreview implements UiCanvas {
         typed.invoke(placement,'\0',14);typed.invoke(placement,'\0',14);render(placement,font,"island-gap-empty");typed.invoke(placement,'2',3);typed.invoke(placement,'8',9);render(placement,font,"island-gap-28");
         if(IslandOverlay.gap()!=28)throw new AssertionError("Typing the finish distance did not apply it");placement.clickPreview(780,330,0);render(placement,font,"island-rotated");if(IslandOverlay.rotation()!=90)throw new AssertionError("Rotate island button did not change orientation");placement.clickPreview(730,90,0);render(placement,font,"island-start-menu");placement.clickPreview(730,163,0);render(placement,font,"island-start-controls");placement.clickPreview(817,227,0);if(IslandOverlay.startHeight()!=1||IslandOverlay.finishHeight()!=0)throw new AssertionError("Start height control also moved the finish island");render(placement,font,"island-start-moved");IslandOverlay.disable();
         render(ReplayFolderScreen.home(),font,"replay-library-home");
-        ReplayFolderScreen successful=ReplayFolderScreen.home();render(successful,font,"replay-status-all");successful.clickPreview(410,116,0);render(successful,font,"replay-status-menu");successful.clickPreview(410,166,0);render(successful,font,"replay-status-success");
-        for(RunHistory.Run run:(List<RunHistory.Run>)managerRows.get(successful))if(!run.status.equals("SUCCESS"))throw new AssertionError("Successful-only filter contains a failed bridge");if(!BridgeConfig.replayStatus.equals("SUCCESS"))throw new AssertionError("Successful filter was not persisted");BridgeConfig.replayStatus="ALL";
-        BridgeTracker.history().importReplay(BridgeTracker.history().exportReplay(selectedRun));ReplayFolderScreen importedOnly=ReplayFolderScreen.home();render(importedOnly,font,"replay-source-all");importedOnly.clickPreview(550,116,0);render(importedOnly,font,"replay-source-menu");importedOnly.clickPreview(550,166,0);render(importedOnly,font,"replay-source-imported");List<RunHistory.Run> imports=(List<RunHistory.Run>)managerRows.get(importedOnly);if(imports.size()!=1||!imports.get(0).isImported())throw new AssertionError("Imported-only filter did not isolate the imported replay");if(!BridgeConfig.replaySource.equals("IMPORTED"))throw new AssertionError("Import filter was not persisted");BridgeConfig.replaySource="ALL";
+        ReplayFolderScreen successful=ReplayFolderScreen.home();render(successful,font,"replay-status-all");successful.clickPreview(80,190,0);render(successful,font,"replay-status-root");successful.clickPreview(450,100,0);render(successful,font,"replay-status-menu");successful.clickPreview(450,150,0);render(successful,font,"replay-status-success");
+        for(RunHistory.Run run:(List<RunHistory.Run>)managerRows.get(successful))if(!run.status.equals("SUCCESS"))throw new AssertionError("Successful-only filter contains a failed bridge");if(!BridgeConfig.replayStatus.equals("SUCCESS"))throw new AssertionError("Successful filter was not persisted");successful.clickPreview(720,140,0);render(successful,font,"replay-status-reset");successful.m_47002234();BridgeConfig.replayStatus="ALL";
+        BridgeTracker.history().importReplay(BridgeTracker.history().exportReplay(selectedRun));ReplayFolderScreen importedOnly=ReplayFolderScreen.home();render(importedOnly,font,"replay-source-all");importedOnly.clickPreview(550,100,0);render(importedOnly,font,"replay-source-menu");importedOnly.clickPreview(550,150,0);render(importedOnly,font,"replay-source-imported");List<RunHistory.Run> imports=(List<RunHistory.Run>)managerRows.get(importedOnly);if(imports.size()!=1||!imports.get(0).isImported())throw new AssertionError("Imported-only filter did not isolate the imported replay");if(!BridgeConfig.replaySource.equals("IMPORTED"))throw new AssertionError("Import filter was not persisted");importedOnly.clickPreview(720,140,0);render(importedOnly,font,"replay-source-reset");importedOnly.m_47002234();BridgeConfig.replaySource="ALL";
         render(new BridgeReplayDetailsScreen(folders,selectedRun),font,"expanded-bridge-coordinates");
-        BridgeTracker.history().add("SUCCESS",3.95,4,"Z",Collections.emptyList(),new ReplayData(Arrays.asList(new ReplayData.Frame(.5,65,.5),new ReplayData.Frame(.5,68,29.5)),Arrays.asList(new ReplayData.Block(0,64,0,1,0,0,false),new ReplayData.Block(0,67,29,1,0,0,false),new ReplayData.Block(0,64,1,24,0,0,true),new ReplayData.Block(0,67,28,24,0,1,true)),false),"mcplayhd.net");ReplayFolderScreen modeLibrary=ReplayFolderScreen.home();render(modeLibrary,font,"replay-mode-all");modeLibrary.clickPreview(290,151,0);render(modeLibrary,font,"replay-mode-menu");modeLibrary.clickPreview(290,225,0);render(modeLibrary,font,"replay-mode-short");List<RunHistory.Run> modeRows=(List<RunHistory.Run>)managerRows.get(modeLibrary);if(modeRows.size()!=1||modeRows.get(0).mode()!=ServerMode.Mode.SHORT||!BridgeConfig.replayMode.equals("SHORT"))throw new AssertionError("Short-mode filter did not isolate the matching McPlay replay");BridgeConfig.replayMode="ALL";
+        BridgeTracker.history().add("SUCCESS",3.95,4,"Z",Collections.emptyList(),new ReplayData(Arrays.asList(new ReplayData.Frame(.5,65,.5),new ReplayData.Frame(.5,68,29.5)),Arrays.asList(new ReplayData.Block(0,64,0,1,0,0,false),new ReplayData.Block(0,67,29,1,0,0,false),new ReplayData.Block(0,64,1,24,0,0,true),new ReplayData.Block(0,67,28,24,0,1,true)),false),"mcplayhd.net");ReplayFolderScreen modeLibrary=ReplayFolderScreen.home();render(modeLibrary,font,"replay-mode-all");modeLibrary.clickPreview(700,100,0);render(modeLibrary,font,"replay-mode-menu");modeLibrary.clickPreview(700,172,0);render(modeLibrary,font,"replay-mode-short");List<RunHistory.Run> modeRows=(List<RunHistory.Run>)managerRows.get(modeLibrary);if(modeRows.size()!=1||modeRows.get(0).mode()!=ServerMode.Mode.SHORT||!BridgeConfig.replayMode.equals("SHORT"))throw new AssertionError("Short-mode filter did not isolate the matching McPlay replay");BridgeConfig.replayMode="ALL";
 
         ReplayVideoExportScreen videoExport=new ReplayVideoExportScreen(folders,selectedRun);render(videoExport,font,"replay-video-export");videoExport.clickPreview(500,181,0);render(videoExport,font,"replay-video-fps");videoExport.clickPreview(500,255,0);java.lang.reflect.Field videoFps=ReplayVideoExportScreen.class.getDeclaredField("fps");videoFps.setAccessible(true);if(videoFps.getInt(videoExport)!=120)throw new AssertionError("Replay video rate dropdown did not select 120 FPS");render(videoExport,font,"replay-video-120");UiPreview exportHud=new UiPreview(font);exportHud.rect(0,0,860,500,0xFF243847);ReplayVideoOverlay.paint(exportHud,860,500,new ReplayData.Frame(1.4,66.1,8.9,0,0,0,0,false,false,0,0,0,24,0,new ReplayData.TickStats(1|4|16|256,0,0,0,1,0,7,12,0,.01,.08,.28)),"Opening / 1.0 Flat to 5b Late",.9,3.85,ReplayVideoOptions.defaults());exportHud.save("replay-video-keystrokes");ReplayVideoOverlay.ending(exportHud,860,500,"3.950");exportHud.save("replay-video-result");RunHistory.Run failedRun=BridgeTracker.history().recent().stream().filter(r->r.status.equals("FAILED")).findFirst().orElse(selectedRun);render(new ReplayFailureScreen(folders,failedRun),font,"replay-failure-analysis");
 
@@ -165,13 +186,13 @@ public final class UiPreview implements UiCanvas {
             if(!BridgeTracker.getEntries().get(0).getLabel().equals(ticks==3?"1.0 Flat":"1.05 Flat"))throw new AssertionError("Tracker did not use the opening flat rule");
             PlacementEvidence.record(ticks+2,1,0,2,.5);PlacementEvidence.record(ticks+5,2,0,3,.5);
             jump.invoke(null,3.5,71.0,.5,ticks+9,1.20);
-            if(!BridgeTracker.getEntries().get(1).getLabel().equals(ticks==3?"5b Late":"6b Late"))throw new AssertionError("Tracker did not apply late geometry to the first follow-up jump");
+            if(ticks==3?!BridgeTracker.getEntries().get(1).getLabel().equals("5b Late"):BridgeTracker.getEntries().get(1).getLabel().contains("Late"))throw new AssertionError("Tracker did not apply late geometry to the first follow-up jump");
             PlacementEvidence.record(ticks+13,4,0,5,.5);PlacementEvidence.record(ticks+16,5,0,6,.5);
             jump.invoke(null,6.5,72.0,.5,ticks+18,1.20);
             if(BridgeTracker.getEntries().get(2).getLabel().contains("Late"))throw new AssertionError("A later jump was mislabeled as an opening late");
         }
         for(int speedTicks:new int[]{9,10}){BridgeTracker.reset();BridgeConfig.preferredAxis="X";PlacementEvidence.record(1,0,0,1,.5);jump.invoke(null,.5,70.0,.5,3,1.20);for(int n=1;n<=3;n++)PlacementEvidence.record(3+n,n,0,n+1,.5);jump.invoke(null,4.5,71.0,.5,3+speedTicks,1.20);if(!BridgeTracker.getEntries().get(1).getLabel().equals(speedTicks==9?"4b Tap Speed #1":"4b Hold Speed #1"))throw new AssertionError("Tracker did not classify the 4b tap/hold speed");}
         BridgeTracker.reset();BridgeConfig.preferredAxis="AUTO";
-        System.out.println("PASS: tracker integration for 1.0/1.05 flats, 5b/6b lates and opening-only labels");
+        System.out.println("PASS: tracker integration for 1.0/1.05 flats, 5b late and disabled 6b late and opening-only labels");
     }
 }

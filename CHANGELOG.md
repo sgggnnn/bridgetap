@@ -1,5 +1,97 @@
 # Changelog
 
+## 1.10.0-dev.10 — Selective recolors and clearer settings
+
+- Added Select pixels for sky/sandstone recolors: single-pixel pen, brush, rectangle, similar-color selection, tolerance, eraser, undo, invert, select all and clear.
+- Selection is scoped to the edited texture. Other textures remain unchanged; preview and export use the same selection grid, including modern sandstone aliases. High-resolution sources use sampled regions, explicitly labeled in the editor.
+- Renamed the mod settings entry to BridgeTap Settings, with BridgeGlass appearance kept separate.
+
+
+## 1.10.0-dev.9 — Unified replay-style workspace and one-click recolors
+
+- Unified Settings, Tools, Replay details and BridgeGlass with the actual Replays window component: identical dimensions, glass, blur mask, header and secondary controls.
+- Replaced solid sidebar tabs with tinted selections and an accent edge; removed opaque nested panels.
+- Moved replay-detail navigation and sharing buttons clear of the status footer.
+- Simplified sky/sandstone recolors to color swatches or custom HEX, with immediate preview. Texture shading and transparency are preserved, and Original colors restores the source.
+- Added shared-layout, detail-navigation and colorization regressions; refreshed the in-game guide.
+
+
+## 1.10.0-dev.8 — Clearer tools and compatible overlay sources
+
+- Added a direct Settings button to the replay library header.
+- Replaced the crowded Tools overview with four focused categories: Share & review, Islands & overlays, Clips & statistics, and Library management.
+- Sky and sandstone creators now index compatible texture sources asynchronously using the same inventory as the preview loader. Unrelated packs are hidden and the initial selection opens the matching folder.
+- Added Refresh packs, a preview retry action, readable source-specific errors and corrected selected-pack text contrast.
+- Changing the sun/moon inclusion option now invalidates the preview, just like the sandstone option.
+- Added screen-level source-selection/recolor regression tests and read-only checks against local sky and sandstone packs.
+
+
+## 1.10.0-dev.7 — Floating replay library
+
+- Rebuilt the replay browser as one rounded glass window with quiet column dividers, borderless controls and time-first replay rows.
+- Added compact theme/refresh/close icons, a header search field, text-only sortable headings and minimal pagination with mouse-wheel support.
+- Removed the nested details card; added directly accessible Move and Delete actions while keeping tools, full details and reversible Trash.
+- Masked the real Gaussian framebuffer blur to the rounded replay window; the surrounding game remains sharp. Theme colors, solid modes and opacity controls remain available.
+
+
+## Unreleased — 1.10.0-dev.6
+
+- Allow bounded subsampled previews of high-resolution sky textures independently of the full-resolution recolor export limit.
+- Prioritize actual sky layers over colormaps/celestials, show transparency over a checkerboard and display readable decode errors.
+- Reuse the decoded original thumbnail for color-only changes and use a dedicated preview worker so export/import jobs cannot block previews.
+
+## Unreleased — 1.10.0-dev.5
+
+- Label the first failed launch sample (9 ticks) **Fail Tap** and the second (12 ticks) **Fail 4b**. Timing, coordinates, filtering and shared color settings are unchanged.
+
+## Unreleased — 1.10.0-dev.4
+
+- Add optional hue, saturation and brightness recoloring to sky and sandstone overlay creation. Neutral settings preserve the original PNG bytes; edited PNGs preserve alpha and animation frame dimensions. Sources stay untouched.
+- Add asynchronous, debounced original/recolored texture previews with layer/face navigation, bounded thumbnail decoding and a bounded GPU thumbnail cache. No preview settings change the live world or activate a pack.
+- Add a sandstone walkthrough and update sky/bookmark lessons for recoloring, previews and A/B loops.
+- Keep all previous development JARs alongside dev.4.
+
+
+## Unreleased — 1.10.0-dev.3
+
+- Replace diagonal backdrop filtering with separable Gaussian blur to avoid star-shaped highlights.
+- Add a local sandstone overlay creator alongside sky overlays, with folder browsing, legacy/modern texture-name normalization, optional red sandstone, animation metadata and explicit activation. Outputs go to `resourcepacks/BridgeTap Sandstone Overlays/`; source packs stay unchanged.
+- Add replay timeline scrubbing and session-only A/B loop playback in Bookmarks, including range validation and exact block reconstruction on rewind. Video exports keep their original full-run clock.
+- Use 3D guides only for spatial features. Correct visible-face ordering, stabilize framing through animations, enlarge the lesson viewport, and use labeled 2D workflows for folders, sharing, controls and settings.
+- Fix OFF switch text overlapping its thumb and keep footer placement aligned with each screen's actual height.
+- Keep previous dev.1/dev.2 JARs; build new dev.3 artifacts separately.
+
+
+## Unreleased — BridgeGlass
+
+- Add Dark Glass, Light Glass and OLED appearances, with See-through, Frosted and Flat surfaces.
+- Add real GPU Kawase background blur, private reusable framebuffers, SDF antialiased corners, subtle reflections and thin physical-pixel borders.
+- Replace fixed Segoe atlas cells with bundled Inter and tightly bounded, padded DPI atlases to remove row bleed and text fringes.
+- Add JSON theme persistence/migration, five accent presets, RGB/HEX controls and blur/opacity/radius sliders with live preview.
+- Share semantic light/dark palettes across replay submenus, with hover/selection/opening transitions and unchanged replay data flows.
+- Verify actual GPU blur, glyph/corner pixels and foreign-render-state restoration; retain a local zero-blur fallback.
+
+## Unreleased — Replay browser refresh
+
+- Separate folder controls from global actions; align filters with search and add result counts and Clear filters.
+- Add two-line rows, accessible status badges, all-column sorting, fixed-width times, stronger selection and First/Last pagination.
+- Add folder counts, drag targets/ghost previews and grouped metadata/statistics with a consistent action grid.
+- Add tooltips, disabled/press/focus feedback, keyboard navigation, double-click playback and row context menus.
+- Persist browser state and provide confirmed reversible library Trash without modifying replay files or RunHistory's API.
+- Add configurable menu accents with orange default, swatches, custom HEX and live preview.
+- File new sky overlays in BridgeTap Sky Overlays, preserving existing same-name outputs.
+- Improve 3D illustrations with resource-pack textures, face shading, contact shadows and character details.
+
+## Unreleased — Guided creation menus
+
+- Add an in-game guide covering coordinates, HUD styling, playback, inputs, bookmarks, folders, sharing, storage, statistics, fail analysis, islands, materials, presets, focus, blocks, sky overlays, clips, video export, keybind profiles and updates.
+- Add an illustrated lesson gallery and 22 animated 3D dioramas under Settings / Tools > Guide. Scrub the four-step timeline, pause, restart, rotate or zoom without touching the live world.
+- Add category-based Settings, translucent rounded surfaces, orange accents and a menu-only antialiased system font. Gameplay HUD and resource pack fonts stay unchanged.
+- Stop overriding the native resource-pack repository and description list: the installed pack manager owns its folder order. Recursive discovery is restricted to the sky creator.
+- Organize custom sky sources into separate folder, pack and creation panels; keep global search and folder paths on separate lines.
+- Add live isometric before/after material previews, with a top-view toggle and existing in-world preview.
+- Refresh common menu panels, buttons and headers while keeping existing hit boxes and workflows.
+
 ## Unreleased — Replay sharing
 
 - Add bounded offline BTR1 share codes with SHA-256 integrity, privacy review, explicit identity opt-in and shared-file fallback.
@@ -44,7 +136,6 @@ For Minecraft **1.8.9**, with separate Forge and OneClient / Ornithe downloads.
 
 Replace the previous JAR and keep one BridgeTap edition per instance. Existing recordings, settings and personal islands remain in their usual config folders. Native OneClient integration requires Java 21+; the core/Forge mod targets Java 8.
 
-
 ## [1.8.1](https://github.com/sgggnnn/bridgetap/releases/tag/v1.8.1) - Statistics and replay fixes
 
 ## Added
@@ -59,15 +150,7 @@ Replace the previous JAR and keep one BridgeTap edition per instance. Existing r
 - McPlayHD mode detection checks original loaded finish platforms for Extra Short (16), Short (28), Normal (51) and Long (83), independently of height. Own placed blocks are excluded. Valid measurements survive saving, sharing and import.
 - Startup update prompts remain pending after quick server joins and support custom OneClient title screens. In-world prompts wait for a pause menu or two seconds stationary, outside bridges and replays.
 
-
 ## [1.8.0](https://github.com/sgggnnn/bridgetap/releases/tag/v1.8.0) - Profiles, audio, appearances and performance
-
-## Added
-- Named keybind profiles, independent rename/update actions, and a configurable shortcut to cycle profiles.
-- Optional microphone capture for clips, independently switchable from Windows system audio.
-- Minecraft 26.2 block appearances using locally imported official models, textures and original placement sounds. Selected appearances also show in the hand and hotbar.
-- Replay storage controls: recent-only by default, optional bounded auto-save, and reversible archiving of older automatic recordings. Manual saves, favorites and imports stay protected.
-- A grouped Replay Tools screen, drawn dropdown arrows, and the BridgeTap icon.
 
 ## Fixed and optimized
 - Forge keybindings persist across game restarts.

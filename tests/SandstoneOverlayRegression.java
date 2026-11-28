@@ -1,0 +1,21 @@
+import com.bridger.momentum.*;
+import java.nio.file.*;import java.util.*;import java.util.zip.*;import java.io.*;import java.awt.image.BufferedImage;import javax.imageio.ImageIO;
+public final class SandstoneOverlayRegression {
+ static void check(boolean b,String m){if(!b)throw new AssertionError(m);}
+ static byte[] png()throws Exception{BufferedImage image=new BufferedImage(16,16,BufferedImage.TYPE_INT_ARGB);for(int y=0;y<16;y++)for(int x=0;x<16;x++)image.setRGB(x,y,0xFFCFB782);ByteArrayOutputStream out=new ByteArrayOutputStream();ImageIO.write(image,"png",out);return out.toByteArray();}
+ static void zip(Path file,Map<String,byte[]> entries)throws Exception{try(ZipOutputStream out=new ZipOutputStream(Files.newOutputStream(file))){for(Map.Entry<String,byte[]> e:entries.entrySet()){out.putNextEntry(new ZipEntry(e.getKey()));out.write(e.getValue());out.closeEntry();}}}
+ public static void main(String[] args)throws Exception{
+  Path root=Files.createTempDirectory("sandstone-test-"),packs=Files.createDirectories(root.resolve("packs")),source=root.resolve("original.zip");byte[] texture=png();Map<String,byte[]> entries=new LinkedHashMap<>();
+  entries.put("assets/minecraft/textures/blocks/sandstone_normal.png",texture);entries.put("assets/minecraft/textures/blocks/sandstone_normal.png.mcmeta","{\"animation\":{\"frametime\":2}}".getBytes("UTF-8"));entries.put("assets/minecraft/textures/block/sandstone_top.png",texture);entries.put("assets/minecraft/textures/block/chiseled_red_sandstone.png",texture);entries.put("assets/minecraft/textures/blocks/stone.png",texture);entries.put("../../outside.png",texture);zip(source,entries);byte[] original=Files.readAllBytes(source);
+  check(SandstoneOverlayCreator.scan(source.toFile(),true)==3,"Both naming schemes / red sandstone");check(SandstoneOverlayCreator.scan(source.toFile(),false)==2,"Red sandstone opt-out");
+  SkyOverlayCreator.CreateResult result=SandstoneOverlayCreator.createOverlay(source.toFile(),packs.toFile(),"../../Custom",true);check(result.success&&result.filesCount==3,"Overlay generation");check(result.outputFile.toPath().getParent().equals(packs.resolve(SandstoneOverlayCreator.OUTPUT_FOLDER)),"Output confined to overlay folder");
+  try(ZipFile z=new ZipFile(result.outputFile)){check(z.size()==5,"Only meta and selected textures/animation");check(z.getEntry("assets/minecraft/textures/blocks/sandstone_top.png")!=null,"Modern texture normalization");check(z.getEntry("assets/minecraft/textures/blocks/red_sandstone_carved.png")!=null,"Modern red normalization");check(z.getEntry("assets/minecraft/textures/blocks/stone.png")==null,"Unrelated assets excluded");}
+  SkyOverlayCreator.CreateResult again=SandstoneOverlayCreator.createOverlay(source.toFile(),packs.toFile(),"../../Custom",true);check(again.success&&!again.outputFile.equals(result.outputFile),"Collision never overwrites");check(Arrays.equals(original,Files.readAllBytes(source)),"Source never rewritten");
+  Path dir=Files.createDirectories(root.resolve("directory/assets/minecraft/textures/blocks"));Files.write(dir.resolve("sandstone_bottom.png"),texture);check(SandstoneOverlayCreator.scan(root.resolve("directory").toFile(),false)==1,"Folder resource pack");
+  Path bad=root.resolve("bad.zip");zip(bad,Collections.singletonMap("assets/minecraft/textures/blocks/sandstone_top.png",new byte[10]));check(!SandstoneOverlayCreator.createOverlay(bad.toFile(),packs.toFile(),"Bad",false).success,"Invalid PNG rejected");
+  zip(bad,Collections.singletonMap("assets/minecraft/textures/blocks/sandstone_top.png",new byte[8*1024*1024+1]));check(!SandstoneOverlayCreator.createOverlay(bad.toFile(),packs.toFile(),"Bomb",false).success,"Expanded size limit");
+  zip(bad,Collections.singletonMap("assets/minecraft/textures/blocks/stone.png",texture));check(!SandstoneOverlayCreator.createOverlay(bad.toFile(),packs.toFile(),"Empty",false).success,"No empty overlay");
+  try(java.util.stream.Stream<Path> files=Files.list(packs.resolve(SandstoneOverlayCreator.OUTPUT_FOLDER))){check(files.noneMatch(f->f.toString().endsWith(".tmp")),"Temporary cleanup");}
+  System.out.println("PASS: standalone sandstone ZIP/folder extraction, modern aliases, animation, red opt-out, bounded malformed input, source preservation and collision-safe output");
+ }
+}

@@ -17,9 +17,9 @@ public class BridgeDetectionRegression {
         check("1.1 Flat".equals(BridgeDetection.flatLabel(5,1.1)),"Existing flat labels remain supported");
         check("4b Flat".equals(BridgeDetection.flatLabel(12,1.05)),"Four-block flat still supported");
         check("5b Late".equals(late(1,3,9,.5,70,.5,3.5,71,.5,true)),"1.0 flat followed by a three-column one-high opening");
-        check("6b Late".equals(late(1,4,9,.5,70,.5,.5,71,3.5,false)),"1.05 flat produces 6b late");
+        check(late(1,4,9,.5,70,.5,.5,71,3.5,false)==null,"6b late detection disabled");
         check("5b Late".equals(late(1,3,9,-.5,70,-.5,-3.5,71,-.5,true)),"Negative X geometry uses floor, not truncation");
-        check("6b Late".equals(late(1,4,9,-.5,70,-.5,-.5,71,-3.5,false)),"Negative Z opening");
+        check(late(1,4,9,-.5,70,-.5,-.5,71,-3.5,false)==null,"Negative Z opening");
         check(late(2,3,9,.5,70,.5,3.5,71,.5,true)==null,"Lates cannot be labeled later in a bridge");
         check(late(1,3,10,.5,70,.5,3.5,71,.5,true)==null,"A late must be exactly nine ticks later");
         check(late(1,3,9,.5,70,.5,2.5,71,.5,true)==null,"Two-column tap speeds must not become lates");
@@ -29,6 +29,6 @@ public class BridgeDetectionRegression {
         PlacementEvidence.reset();PlacementEvidence.record(5,1,0,2,0);PlacementEvidence.record(8,2,0,3,0);
         check(PlacementEvidence.qualifies(4,12,.5,3.5,true,2),"Two extra observed block columns qualify");
         check(!PlacementEvidence.qualifies(6,12,.5,3.5,true,2),"Evidence outside the jump interval is excluded");
-        System.out.println("PASS: 1.0 flats and opening-only 5b/6b late timing, height, axes and placement gates");
+        System.out.println("PASS: 1.0 flats and opening-only 5b late timing and disabled 6b late, height, axes and placement gates");
     }
 }

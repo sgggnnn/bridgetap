@@ -12,6 +12,14 @@ public final class IslandPlatformDeck {
   for(ReplayData.Block b:floor){if(b.z==centerZ){ax=Math.min(ax,b.x);bx=Math.max(bx,b.x);}if(b.x==centerX){az=Math.min(az,b.z);bz=Math.max(bz,b.z);}}
   minX=ax;maxX=bx;minZ=az;maxZ=bz;
  }
+ /** Infer the outgoing edge from the standing position, independent of camera yaw. */
+ public int[] outward(double x,double z){
+  double best=Double.MAX_VALUE;int[] result={0,1};
+  for(int[] d:new int[][]{{0,1},{0,-1},{1,0},{-1,0}}){
+   try{IslandAutoPlacement.Point p=edge(d[0],d[1],d[0]!=0?centerZ:centerX);double distance=Math.abs(x-(p.x+.5))+Math.abs(z-(p.z+.5));if(distance<best){best=distance;result=d;}}catch(IllegalArgumentException unsupported){}
+  }
+  return result;
+ }
  public IslandPlatformDeck recenter(int x,int z){return new IslandPlatformDeck(floor,surface,x,z);}
 
  public IslandAutoPlacement.Point edge(int dx,int dz,int row){Set<Long> occupied=new HashSet<>();for(ReplayData.Block b:floor)occupied.add(((long)b.x<<32)^(b.z&0xffffffffL));ReplayData.Block best=null;for(ReplayData.Block b:floor)if((dx!=0?b.z:b.x)==row){boolean wide=true;for(int a=-1;a<=1;a++)for(int depth=0;depth<2;depth++){int x=b.x-dx*depth-dz*a,z=b.z-dz*depth+dx*a;if(!occupied.contains(((long)x<<32)^(z&0xffffffffL)))wide=false;}if(wide&&(best==null||b.x*dx+b.z*dz>best.x*dx+best.z*dz))best=b;}if(best==null)throw new IllegalArgumentException("Bridge row is outside the platform deck");return new IslandAutoPlacement.Point(best.x,surface,best.z);}

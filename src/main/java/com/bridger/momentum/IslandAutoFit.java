@@ -15,6 +15,7 @@ final class IslandAutoFit {
   int x=(int)Math.floor(viewer.f_78826675),z=(int)Math.floor(viewer.f_97691941);
   boolean nearby=false;
   for(IslandAutoPlacement.Point p:new IslandAutoPlacement.Point[]{old.start,old.end}){
+   if(p==null)continue;
    long key=((long)x&0x3ffffff)<<38|((long)z&0x3ffffff)<<12|((p.y-1)&4095L);
    if(Math.abs(viewer.f_31030949-p.y)<=6&&(old.mask.blocks.contains(key)||Math.abs(viewer.f_78826675-p.x)<=3&&Math.abs(viewer.f_97691941-p.z)<=3))nearby=true;
    int nativeSurface=p==old.start?old.mask.surface:p.y;C_32594356 floor=new C_32594356(p.x,nativeSurface-1,p.z),above=new C_32594356(p.x,nativeSurface,p.z);
@@ -25,7 +26,7 @@ final class IslandAutoFit {
   return nearby;
  }
  static Result forAttempt(IslandTemplate template){
-  if(sameBridgeNearViewer()){Result old=cached;return new Result(IslandAutoPlacement.fit(template,old.start,old.end),old.mask,old.summary,old.start,old.end);}
+  // Re-scan loaded terrain: a mode switch can remove the previous finish in the same world.
   return detect(template);
  }
 
@@ -65,8 +66,16 @@ final class IslandAutoFit {
   if(start.empty()||finish(start,grid))throw new IllegalArgumentException("Start island unknown. Stand on its floor and retry");
   IslandPlatformDeck deck=IslandPlatformDeck.find(grid,cells(start),feet,px,pz);int dx=0,dz=0;Integer recordedRow=null;
   if(data!=null){ReplayData.Frame first=data.frames.get(0);if(first.x>=start.minX-2&&first.x<=start.maxX+3&&first.z>=start.minZ-2&&first.z<=start.maxZ+3){ReplayData.Block a=null,b=null;for(ReplayData.Block block:data.blocks)if(block.placed&&block.id>0){if(a==null||block.tick<a.tick)a=block;if(b==null||block.tick>=b.tick)b=block;}if(a!=null&&b!=null){int ax=b.x-a.x,az=b.z-a.z;if(Math.abs(ax)+Math.abs(az)>1){dx=Math.abs(ax)>=Math.abs(az)?Integer.signum(ax):0;dz=dx==0?Integer.signum(az):0;if(dx!=0)recordedRow=a.z;if(dz!=0)recordedRow=a.x;}}}}
+  if(dx==0&&dz==0&&(Math.abs(px-deck.centerX)>=1||Math.abs(pz-deck.centerZ)>=1)){int[] direction=deck.outward(px+.5,pz+.5);dx=direction[0];dz=direction[1];}
   IslandAutoDetector.Route route=IslandAutoDetector.find(grid,deck.minX,deck.maxX,deck.minZ,deck.maxZ,deck.surface,dx,dz,deck.centerX,deck.centerZ);
-  if(route==null)throw new IllegalArgumentException("Finish not found. Load both islands and retry");
+  if(route==null){
+   if(dx==0&&dz==0){int[] direction=deck.outward(px+.5,pz+.5);dx=direction[0];dz=direction[1];}
+   IslandAutoPlacement.Point first=deck.edge(dx,dz,dx!=0?deck.centerZ:deck.centerX);
+   // Align only the start; no finish coordinates are inferred.
+   IslandAutoPlacement.Plan fitted=IslandAutoPlacement.fitStart(template,first,dx,dz);
+   start=normalize(start,deck);if(!replay)IslandStartAnchors.remember(start);
+   Result result=new Result(fitted,start,"Start aligned / finish not detected",first,null);if(!replay){cached=result;cachedWorld=ReplaySession.sourceWorld();}return result;
+  }
   IslandReplacement.Mask end=IslandReplacement.captureStartAt(route.finish.x,route.finish.y-1,route.finish.z);
   if(end.empty()||overlaps(start,end))throw new IllegalArgumentException("Distinct start and finish islands are required");
   if(!finish(end,grid)&&dx==0&&dz==0)throw new IllegalArgumentException("Finish role is uncertain. Record a bridge or use Preview / Adjust");

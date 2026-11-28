@@ -6,7 +6,11 @@ public final class DefaultIslandsRegression {
  public static void main(String[] args)throws Exception{
   int savedBefore=IslandLibrary.list("saved").size();
   Path personal=IslandLibrary.save(new IslandTemplate("Winter",1,1,1,0,64,0,Collections.singletonList(new IslandTemplate.Block(0,0,0,"minecraft:stone",0))),"saved");byte[] original=Files.readAllBytes(personal);
+  Path legacy=IslandLibrary.folder("defaults").resolve("Bastion.btisland"),existingImport=IslandLibrary.folder("imports").resolve("Bastion.btisland");
+  Files.write(existingImport,original);
+  try(java.io.InputStream in=DefaultIslandsRegression.class.getResourceAsStream("/assets/bridgetap/islands/examples/Bastion.btisland")){Files.copy(in,legacy);}
   List<Path> files=IslandLibrary.list("defaults");check(files.size()==7,"Fresh installation must include seven default islands");
+  check(!Files.exists(legacy)&&Arrays.equals(original,Files.readAllBytes(existingImport))&&IslandLibrary.list("imports").size()==2,"Legacy Bastion must move to imports without overwriting an existing island");
   Map<String,Integer> expected=new HashMap<>();expected.put("Anniversary",689);expected.put("Default",715);expected.put("Fall Island",703);expected.put("Halloween",703);expected.put("Speedcubing",665);expected.put("Summer",703);expected.put("Winter",701);
   for(Path file:files){
    IslandTemplate island=IslandTemplate.read(file);check(expected.containsKey(island.name)&&expected.get(island.name)==island.blocks.size(),"Missing or altered bundled model");

@@ -5,6 +5,11 @@ Install `BridgeTap-1.5.0-Forge-1.8.9.jar` in the `mods` directory of a Forge
 that instance. No separate Mixin loader is required. The Ornithe/Fabric JAR is
 a separate build and is not installed in Forge.
 
+On Lunar, ReplayMod may replace the renderer's hand-visibility field read.
+BridgeTap's export-only hand override is optional when that target is absent,
+so it does not abort startup. In that case, Lunar controls hand visibility
+during video exports; the normal Forge target still receives the override.
+
 The same recording library, replay GUI, free camera, click-to-POV, skin,
 time controls, speed clock, per-tick inputs/CPS/velocity, settings, names,
 sorting and sharing are retained. Existing `config/bridgetap` recordings and
