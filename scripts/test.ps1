@@ -1,7 +1,7 @@
 param(
     [string]$JavaHome = $env:JAVA_HOME,
     [string]$RuntimeJavaHome = $JavaHome,
-    [string]$Jar = 'dist/BridgeTap-1.10.0-dev.10.jar',
+    [string]$Jar = 'dist/BridgeTap-1.10.0-dev.11.jar',
     [string]$MinecraftJar,
     [string]$GsonJar,
     [string]$Python = 'python',

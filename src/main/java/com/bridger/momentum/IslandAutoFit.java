@@ -64,10 +64,11 @@ final class IslandAutoFit {
    if(start.empty()){PresetServers.Anchor known=IslandStartAnchors.automatic();if(known!=null){IslandReplacement.Mask candidate=IslandReplacement.captureStartAt(known.x,known.y,known.z);if(!candidate.empty()&&!finish(candidate,grid)&&!overlaps(candidate,nearby)){start=candidate;feet=known.y+1;px=known.x;pz=known.z;}}}
   }
   if(start.empty()||finish(start,grid))throw new IllegalArgumentException("Start island unknown. Stand on its floor and retry");
-  IslandPlatformDeck deck=IslandPlatformDeck.find(grid,cells(start),feet,px,pz);int dx=0,dz=0;Integer recordedRow=null;
-  if(data!=null){ReplayData.Frame first=data.frames.get(0);if(first.x>=start.minX-2&&first.x<=start.maxX+3&&first.z>=start.minZ-2&&first.z<=start.maxZ+3){ReplayData.Block a=null,b=null;for(ReplayData.Block block:data.blocks)if(block.placed&&block.id>0){if(a==null||block.tick<a.tick)a=block;if(b==null||block.tick>=b.tick)b=block;}if(a!=null&&b!=null){int ax=b.x-a.x,az=b.z-a.z;if(Math.abs(ax)+Math.abs(az)>1){dx=Math.abs(ax)>=Math.abs(az)?Integer.signum(ax):0;dz=dx==0?Integer.signum(az):0;if(dx!=0)recordedRow=a.z;if(dz!=0)recordedRow=a.x;}}}}
+  IslandPlatformDeck deck=IslandPlatformDeck.find(grid,cells(start),feet,px,pz);int dx=0,dz=0;Integer recordedRow=null;boolean recordedDirection=false;
+  if(data!=null){ReplayData.Frame first=data.frames.get(0);if(first.x>=start.minX-2&&first.x<=start.maxX+3&&first.z>=start.minZ-2&&first.z<=start.maxZ+3){ReplayData.Block a=null,b=null;for(ReplayData.Block block:data.blocks)if(block.placed&&block.id>0){if(a==null||block.tick<a.tick)a=block;if(b==null||block.tick>=b.tick)b=block;}if(a!=null&&b!=null){int ax=b.x-a.x,az=b.z-a.z;if(Math.abs(ax)+Math.abs(az)>1){dx=Math.abs(ax)>=Math.abs(az)?Integer.signum(ax):0;dz=dx==0?Integer.signum(az):0;recordedDirection=true;if(dx!=0)recordedRow=a.z;if(dz!=0)recordedRow=a.x;}}}}
   if(dx==0&&dz==0&&(Math.abs(px-deck.centerX)>=1||Math.abs(pz-deck.centerZ)>=1)){int[] direction=deck.outward(px+.5,pz+.5);dx=direction[0];dz=direction[1];}
-  IslandAutoDetector.Route route=IslandAutoDetector.find(grid,deck.minX,deck.maxX,deck.minZ,deck.maxZ,deck.surface,dx,dz,deck.centerX,deck.centerZ);
+  // Only a recorded bridge fixes the direction; the standing edge is a tie-break hint.
+  IslandAutoDetector.Route route=IslandAutoDetector.find(grid,deck.minX,deck.maxX,deck.minZ,deck.maxZ,deck.surface,dx,dz,deck.centerX,deck.centerZ,recordedDirection);
   if(route==null){
    if(dx==0&&dz==0){int[] direction=deck.outward(px+.5,pz+.5);dx=direction[0];dz=direction[1];}
    IslandAutoPlacement.Point first=deck.edge(dx,dz,dx!=0?deck.centerZ:deck.centerX);

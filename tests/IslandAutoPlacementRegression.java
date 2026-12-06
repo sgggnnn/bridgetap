@@ -33,6 +33,13 @@ public class IslandAutoPlacementRegression {
   check(IslandAutoDetector.find((x,y,z)->noFinish.getOrDefault(key(x,y,z),0),0,4,0,4,65,1,0)==null,"Neighbouring start without finish plates was accepted as arrival");
   noFinish.put(key(22,65,2),147);
   check(IslandAutoDetector.find((x,y,z)->noFinish.getOrDefault(key(x,y,z),0),0,4,0,4,65,0,1)==null,"Arrival from another direction was accepted");
+  Map<Long,Integer> behind=new HashMap<>();for(int x=0;x<5;x++)for(int z=0;z<5;z++){behind.put(key(x,64,z),1);behind.put(key(x+20,64,z),1);}behind.put(key(22,65,2),147);
+  IslandAutoDetector.Route guessed=IslandAutoDetector.find((x,y,z)->behind.getOrDefault(key(x,y,z),0),0,4,0,4,65,-1,0,2,2,false);
+  check(guessed!=null&&guessed.finish.x==20&&guessed.finish.z==2,"Standing at the back edge must not hide the finish in front");
+  check(IslandAutoDetector.find((x,y,z)->behind.getOrDefault(key(x,y,z),0),0,4,0,4,65,-1,0,2,2,true)==null,"A recorded direction must stay strict");
+  for(int x=0;x<5;x++)for(int z=0;z<5;z++)behind.put(key(x-30,64,z),1);behind.put(key(-28,65,2),148);
+  IslandAutoDetector.Route hinted=IslandAutoDetector.find((x,y,z)->behind.getOrDefault(key(x,y,z),0),0,4,0,4,65,1,0,2,2,false);
+  check(hinted!=null&&hinted.finish.x==20,"The standing-edge hint must break ties between two plated directions");
   IslandTemplate original=template();List<IslandTemplate.Block> layered=new ArrayList<>(original.blocks);for(int x=35;x<=48;x++)for(int z=0;z<=8;z++)layered.add(new IslandTemplate.Block(x,0,z,"minecraft:stone",0,1));layered.add(new IslandTemplate.Block(37,4,4,"minecraft:heavy_weighted_pressure_plate",0,1));IslandTemplate plated=new IslandTemplate("Broad underside",49,8,9,0,0,0,layered,4,2,4,true);check(IslandAutoPlacement.deck(plated,new IslandParts(plated),1)[4]==4,"Finish plate must identify the deck above a wider decorative underside");
   System.out.println("PASS 256 decorated deck fits across all template/world orientations, native plate lanes and 16/28/51/83 gaps");
  }

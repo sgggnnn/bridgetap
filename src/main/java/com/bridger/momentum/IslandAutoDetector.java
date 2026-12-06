@@ -1,6 +1,9 @@
 package com.bridger.momentum;
 
-/** Bounded cardinal lane search. Finish plates outrank neighbouring start platforms. */
+/** Bounded cardinal lane search. Finish plates outrank neighbouring start platforms.
+ * A strict direction (recorded bridge) excludes other lanes; a guessed direction
+ * (standing edge) only breaks ties, so standing at the back or side of the start
+ * no longer hides the finish in front. */
 public final class IslandAutoDetector {
  public interface Grid {int block(int x,int y,int z);}
  public static final class Route {
@@ -12,9 +15,12 @@ public final class IslandAutoDetector {
   return find(g,minX,maxX,minZ,maxZ,surface,preferredX,preferredZ,Math.floorDiv(minX+maxX,2),Math.floorDiv(minZ+maxZ,2));
  }
  public static Route find(Grid g,int minX,int maxX,int minZ,int maxZ,int surface,int preferredX,int preferredZ,int centerX,int centerZ){
+  return find(g,minX,maxX,minZ,maxZ,surface,preferredX,preferredZ,centerX,centerZ,true);
+ }
+ public static Route find(Grid g,int minX,int maxX,int minZ,int maxZ,int surface,int preferredX,int preferredZ,int centerX,int centerZ,boolean strictDirection){
   Route best=null;double bestScore=-Double.MAX_VALUE,second=-Double.MAX_VALUE;
   for(int[] d:new int[][]{{1,0},{-1,0},{0,1},{0,-1}}){
-   int dx=d[0],dz=d[1];if((preferredX!=0||preferredZ!=0)&&(dx!=preferredX||dz!=preferredZ))continue;int sx=dx>0?maxX:dx<0?minX:centerX,sz=dz>0?maxZ:dz<0?minZ:centerZ;
+   int dx=d[0],dz=d[1];if(strictDirection&&(preferredX!=0||preferredZ!=0)&&(dx!=preferredX||dz!=preferredZ))continue;int sx=dx>0?maxX:dx<0?minX:centerX,sz=dz>0?maxZ:dz<0?minZ:centerZ;
    if(!floor(g,sx,surface-1,sz))continue;
    Route candidate=null;int distance=0;double candidateScore=-Double.MAX_VALUE;
    for(int n=5;n<=160;n++)for(int y=Math.min(254,surface+15);y>=Math.max(0,surface-9);y--){

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.10.0-dev.11 — Island alignment and OptiFine compatibility
+
+- Fixed automatic island placement picking the wrong start/finish when you stood at the back or side of the start island: without a recorded bridge, the standing edge is now only a tie-break and all four directions are searched for the weighted-plate finish.
+- Fixed islands set one block back from the bridge: start and finish edges now follow the narrow nose of each platform to its tip, and copied islands classify snow layers, stairs, fences and similar blocks exactly like native terrain.
+- Fixed islands placed one block too low and one block off on start platforms with a half-slab floor: the layer under your feet is now the reference.
+- Fixed the Forge build failing to start with OptiFine (seen with 1.8.9 HD U M5: `ReplayExportHandMixin` "expected 1 invocation(s) but 0 succeeded", then `Could not initialize class net.optifine.reflect.Reflector`). The replay-export hand override now also follows OptiFine's own `renderHand` overload and is optional, as is the island scenery hook in OptiFine's rewritten `renderWorldPass`; every other mixin stays mandatory. The hook check now rejects any body-dependent hook in an OptiFine-rewritten class that is not optional.
+
 ## 1.10.0-dev.10 — Selective recolors and clearer settings
 
 - Added Select pixels for sky/sandstone recolors: single-pixel pen, brush, rectangle, similar-color selection, tolerance, eraser, undo, invert, select all and clear.

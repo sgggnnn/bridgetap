@@ -58,6 +58,11 @@ class Class:
  def has_call(self,attrs,indices):
   r=Reader(attrs['Code']);r.u2();r.u2();code=r.read(r.u4())
   return any(any(bytes([op])+struct.pack('>H',i) in code for op in (182,183,184,185)) for i in indices)
+# EntityRenderer, RenderGlobal, ItemRenderer, RenderItem, BlockRendererDispatcher,
+# TextureMap, RegionRenderCache, ItemModelMesher, TileEntityRendererDispatcher,
+# GuiIngame. Minecraft is patched too, but its hooked call sites are proven to
+# apply under OptiFine M5 (it transforms before EntityRenderer).
+OPTIFINE_REWRITTEN={'net/minecraft/unmapped/C_03140863','net/minecraft/unmapped/C_24384787','net/minecraft/unmapped/C_35412243','net/minecraft/unmapped/C_84615110','net/minecraft/unmapped/C_57103744','net/minecraft/unmapped/C_83717615','net/minecraft/unmapped/C_81669619','net/minecraft/unmapped/C_03832013','net/minecraft/unmapped/C_73390696','net/minecraft/unmapped/C_97866173'}
 client=zipfile.ZipFile(sys.argv[1]);mod=zipfile.ZipFile(sys.argv[2]);config=json.loads(mod.read('bridgetap.mixins.json'));checked=0
 for mixin in config['client']:
  cls=Class(mod.read(config['package'].replace('.','/')+'/'+mixin+'.class'))
@@ -78,14 +83,26 @@ for mixin in config['client']:
      checked+=1
     if annotation.endswith(('/Inject;','/Redirect;','/ModifyVariable;','/ModifyArg;')):
      methods=values['method'];methods=[methods] if isinstance(methods,str) else methods
+     require=values.get('require');require=struct.unpack('>i',require[1])[0] if isinstance(require,tuple) else None
+     ats=values['at'];ats=[ats] if isinstance(ats,tuple) else ats
+     # OptiFine replaces these classes wholesale. A hook that depends on code
+     # inside a method body (INVOKE/FIELD/...) must be optional there, or one
+     # moved call site aborts startup (1.9.0 + OptiFine M5 crash).
+     if target[1:-1] in OPTIFINE_REWRITTEN and any(at.get('value') not in ('HEAD','RETURN','TAIL') for _,at in ats):
+      assert require==0,(mixin,name,'body-dependent hook in an OptiFine-rewritten class needs require=0')
+     resolved=[m for m in methods if any(n[0]==m.split('(')[0].rstrip('*') for n in native.methods)]
+     assert resolved,(mixin,name,'missing target',methods)
      for method in methods:
-      candidates=[m for m in native.methods if m[0]==method.split('(')[0]]
-      assert candidates,(mixin,name,'missing target',method)
+      candidates=[m for m in native.methods if m[0]==method.split('(')[0].rstrip('*')]
+      if not candidates:
+       # Extra selectors for third-party rewrites (e.g. OptiFine's renderHand
+       # overload) are only legal on optional injectors.
+       assert require==0,(mixin,name,'missing target',method)
+       continue
       if annotation.endswith('/ModifyVariable;'):
        value_type=desc.split(')')[1]
        assert any(desc=='('+value_type+m[1][1:m[1].index(')')]+')'+value_type for m in candidates),(mixin,name,'invalid target argument capture',desc)
       checked+=1
-      ats=values['at'];ats=[ats] if isinstance(ats,tuple) else ats
       for _,at in ats:
        if at.get('value')=='FIELD':
         signature=at['target'];owner,tail=signature[1:].split(';',1);field,field_desc=tail.split(':',1);indices=[]
