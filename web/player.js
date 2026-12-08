@@ -6,7 +6,7 @@ import {createBlockScene} from './block-scene.js';
 import {createSkin} from './replay-skin.js';
 import {createBridgeOverlay} from './bridge-summary.js';
 import {renderJumpComparison} from './jump-comparison.js';
-import {compareRows, jumpFrame, momentum, quarterTurn, takeoffs} from './comparison.js';
+import {compareRows, momentum, quarterTurn, takeoffs} from './comparison.js';
 const radians = Math.PI / 180;
 const byId = id => document.getElementById(id);
 const mix = THREE.MathUtils.lerp;
@@ -387,7 +387,7 @@ export function createPlayer(recording) {
     const name = data.identity?.name || 'Player ' + model.key.toUpperCase();
     model.tag.textContent = name;
     if (previous !== undefined) {
-      const fraction = momentum(data.frames[jumpFrame(previous)].z);
+      const fraction = momentum(data.frames[previous].z);
       model.tag.textContent += ' · ' + String(fraction).padStart(3, '0');
     }
   }

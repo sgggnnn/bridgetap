@@ -18,7 +18,7 @@ export function takeoffs(frames) {
   });
 }
 
-/** The frame the mod samples a jump's coordinate from: the last one on the ground. */
+/** The jump tick's own frame (last one on the ground), which holds its inputs. */
 export const jumpFrame = takeoff => Math.max(0, takeoff - 1);
 
 export function quarterTurn(a, b) {
@@ -62,14 +62,13 @@ export function momentum(z) {
 export function jumpSamples(replay) {
   const {frames, legacyPhase} = replay;
   return takeoffs(frames).map(tick => {
-    // Angles: the takeoff frame holds the rotation used during the jump tick.
-    // Position and inputs: the jump tick's own frame (last on the ground), as in the mod.
-    const frame = frames[tick], ground = frames[jumpFrame(tick)];
+    // Coordinates and angles: the takeoff frame. Inputs: the jump tick's own frame (last on the ground).
+    const frame = frames[tick];
     const inputs = frames[Math.min(jumpFrame(tick) + (legacyPhase ? 1 : 0), frames.length - 1)].inputs;
     const mask = inputs ? inputs[0] | inputs[1] : 0;
     return {
       tick,
-      momentum: momentum(ground.z),
+      momentum: momentum(frame.z),
       yaw: frame.yaw,
       pitch: frame.pitch,
       cps: inputs?.slice(6, 9),

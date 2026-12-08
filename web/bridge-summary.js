@@ -1,4 +1,4 @@
-import {jumpFrame, takeoffs} from './comparison.js';
+import {takeoffs} from './comparison.js';
 
 const color = /§(#[0-9a-f]{6}|[0-9a-fk-or])/gi;
 const palette = ['#000','#55f','#5a5','#5aa','#e44','#a0a','#fa0','#aaa',
@@ -57,7 +57,7 @@ export function bridgeSummary(data) {
     }
     return {tick, text};
   }) : jumps.map((tick, index) => {
-    const coord = Math.abs(frames[jumpFrame(tick)][axis.toLowerCase()]) % 1;
+    const coord = Math.abs(frames[tick][axis.toLowerCase()]) % 1;
     const change = coord - previous;
     const sign = change < 0 ? '-' : '+';
     const elapsed = tick - anchor;
