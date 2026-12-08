@@ -16,10 +16,13 @@ public final class ReplaySession {
  private final ReplayData data;
  private final RunHistory.Run run;
  private final ReplayTimeline timeline;
+ private final ReplayCoordinateLog coordinateLog;private ReplayCoordinateLog referenceCoordinateLog;
+ private final ReplayTelemetry telemetry;private ReplayTelemetry referenceTelemetry;
  private final ReplayFreeCamera movement=new ReplayFreeCamera();
  private final C_34399650 source,world;
  private final C_57778754 player,camera;
  private final ReplayGhost ghost;
+ private ReplayGhost comparisonGhost;private ReplayComparison comparison;private RunHistory.Run comparisonRun;
  private final C_24384787 renderer;
  private final C_16190149 particles;
  private final C_34267874 controls;
@@ -45,7 +48,7 @@ public final class ReplaySession {
  private C_88708284 previousHand;
  private float previousHandHeight,previousLastHandHeight;
  private float ghostAnimationPartial=1;
- public static float animationPartial(Object actor,float value){ReplaySession s=current;return s!=null&&s.rendering&&actor==s.ghost?s.ghostAnimationPartial:value;}
+ public static float animationPartial(Object actor,float value){ReplaySession s=current;return s!=null&&s.rendering&&(actor==s.ghost||actor==s.comparisonGhost)?s.ghostAnimationPartial:value;}
  private boolean guiTick;
  private boolean movementCaptured,jumping,sneaking;
  private double forward,right;
@@ -53,8 +56,9 @@ public final class ReplaySession {
  private final ReplaySkyCompat skyCompat=new ReplaySkyCompat();
  private C_97866173 previousGui;
 
- private ReplaySession(Minecraft mc,RunHistory.Run run,ReplayData data){
-  this.data=data;this.run=run;run.observeMode(data);timeline=new ReplayTimeline(data,run.time);source=mc.f_26407825;player=mc.f_28396371;
+ private ReplaySession(Minecraft mc,RunHistory.Run run,ReplayData data){this(mc,run,data,null,null);}
+ private ReplaySession(Minecraft mc,RunHistory.Run run,ReplayData data,ReplayComparison compare,RunHistory.Run reference){
+  this.data=data;coordinateLog=new ReplayCoordinateLog(run,data);telemetry=new ReplayTelemetry(data);this.run=run;comparison=compare;comparisonRun=reference;run.observeMode(data);timeline=new ReplayTimeline(data,run.time,compare==null?0:compare.endTick);source=mc.f_26407825;player=mc.f_28396371;
   world=new C_34399650(null,new C_06007608(0,C_06007608.C_36868821.f_11202516,false,false,C_61837504.f_74160535),data.dimension,C_57526564.f_55214254,mc.f_40149437);
   world.m_44107872(data.dayTime);world.m_04000603(0);world.m_29822868(0);
   if(data.presentation!=null){world.m_66891909(data.presentation.worldTime);world.m_04000603(data.presentation.rain);world.m_29822868(data.presentation.thunder);}
@@ -65,6 +69,7 @@ public final class ReplaySession {
   ((ReplayControllerAccessor)controls).bridgetap$setReplayMode(C_06007608.C_36868821.f_11202516);
   ghost=new ReplayGhost(world,data.identity);ghost.apply(data.frames.get(0));
   syncScene();world.m_34714727(-198954,ghost);
+  if(compare!=null){referenceCoordinateLog=new ReplayCoordinateLog(reference,compare.b);referenceTelemetry=new ReplayTelemetry(compare.b);ReplayData.Identity id=compare.b.identity;ReplayData.Identity labelled=new ReplayData.Identity(UUID.randomUUID().toString(),id.name,"\u00a7d[B] "+id.displayName.substring(0,Math.min(500,id.displayName.length())),id.textureValue,id.textureSignature,id.model,id.modelParts);comparisonGhost=new ReplayGhost(world,labelled,id);comparisonGhost.apply(compare.referencePose(0));world.m_34714727(-198955,comparisonGhost);}
   resetCamera();
   Arrays.fill(camera.f_29439708.f_35249023,null);
   for(int slot:ReplayControls.slots())camera.f_29439708.f_35249023[slot]=tool(ReplayControls.item(slot,timeline),ReplayControls.label(slot,timeline));
@@ -121,6 +126,10 @@ public final class ReplaySession {
   Minecraft mc=Minecraft.m_20213497();if(mc.f_26407825==null||mc.f_28396371==null)return false;
   stop();current=new ReplaySession(mc,run,data);BridgeTelemetry.clearActionPresses();mc.m_52715402(null);status("\u00a7aPlay");return true;
  }
+ public static boolean startComparison(RunHistory.Run a,RunHistory.Run b,ReplayComparison compare){
+  Minecraft mc=Minecraft.m_20213497();if(!BridgeConfig.modEnabled||mc==null||mc.f_26407825==null||mc.f_28396371==null)return false;
+  stop();current=new ReplaySession(mc,a,compare.a,compare,b);BridgeTelemetry.clearActionPresses();mc.m_52715402(null);status("\u00a7bCompare A / \u00a7dB");return true;
+ }
  public static void stop(){
   ReplayVideoExport.cancel();ReplaySession session=current;if(session==null)return;
   endRender();current=null;
@@ -176,10 +185,11 @@ public final class ReplaySession {
   if(ReplayVideoExport.cleanHud())mc.f_58088711.f_06955029=true;
   if(!ReplayVideoExport.active())s.updateCenter();
   s.positionCamera(partial);
-  s.syncScene();ReplayData.Frame pose=s.timeline.pose();s.ghost.apply(pose);
+  s.syncScene();ReplayData.Frame pose=s.timeline.pose();s.ghost.apply(pose);s.ghost.jumpTag(s.telemetry.jumpTag((int)s.timeline.tick()));
   s.ensureChunk((int)Math.floor(pose.x)>>4,(int)Math.floor(pose.z)>>4);
   // Update native chunk membership without running AI, movement or animation ticks.
   s.world.m_15238577(s.ghost,false);
+  if(s.comparisonGhost!=null){ReplayData.Frame reference=s.comparison.referencePose(s.timeline.tick());s.comparisonGhost.apply(reference);s.comparisonGhost.jumpTag(s.referenceTelemetry.jumpTag((int)s.timeline.tick()));s.ensureChunk((int)Math.floor(reference.x)>>4,(int)Math.floor(reference.z)>>4);s.world.m_15238577(s.comparisonGhost,false);}
   s.previousRenderer=mc.f_48619021;s.previousParticles=mc.f_49464910;s.previousControls=mc.f_17639899;
   s.previousCamera=mc.m_67314413();s.previousPerspective=mc.f_58088711.f_33865429;s.previousHitboxes=mc.m_64046137().m_06540705();
   s.previousGui=mc.f_28235293;
@@ -318,6 +328,15 @@ public final class ReplaySession {
    int y=OverlayPlacement.clamp(BridgeConfig.inputHudY,(int)Math.ceil(height*scale),window.m_16103615());
    ReplayInputOverlay.paint(new ScaledUiCanvas(new MinecraftUiCanvas(mc.f_21497584,2),x,y,scale),0,0,s.timeline.inputs());
   }
+  if(BridgeConfig.showReplayCoordinates)ReplayCoordinateOverlay.render(s.coordinateLog,s.referenceCoordinateLog,s.timeline.tick());
+  if(!BridgeConfig.showReplayInfo)return;
+  if(s.comparison!=null){
+   List<String> compareLines=new ArrayList<>();compareLines.add(String.format(Locale.US,"\u00a7fCompare %.2f / %.2fs | %.2fx | %s",s.timeline.seconds(),s.timeline.duration(),s.timeline.speed(),s.timeline.playing()?"Play":"Paused"));compareLines.add("\u00a7bA: "+s.run.displayName()+" | \u00a7dB: "+s.comparisonRun.displayName());
+   compareLines.add(String.format(Locale.US,"\u00a7bA %.3fs \u00a77| \u00a7dB %.3fs \u00a77| B - A %+.3fs",s.run.time,s.comparisonRun.time,s.comparisonRun.time-s.run.time));
+   compareLines.add("\u00a7b"+s.telemetry.hud((int)s.timeline.tick(),"A"));compareLines.add("\u00a7b"+s.telemetry.velocityHud((int)s.timeline.tick(),"A"));
+   compareLines.add("\u00a7d"+s.referenceTelemetry.hud((int)s.timeline.tick(),"B"));compareLines.add("\u00a7d"+s.referenceTelemetry.velocityHud((int)s.timeline.tick(),"B"));
+   compareLines.add("\u00a77Starts aligned / terrain A / reference ghost [B]");BridgeTelemetryHUD.draw(compareLines);return;
+  }
   if(!BridgeConfig.showReplayInfo)return;
   List<String> lines=new ArrayList<>();
   lines.add(String.format(Locale.US,"\u00a7b%s \u00a7f%.2f / %.2fs \u00a77| Tick %d/%d | %.2fx | %s",s.run.displayName(),s.timeline.seconds(),s.timeline.duration(),(int)s.timeline.tick(),s.timeline.lastTick(),s.timeline.speed(),s.timeline.playing()?"Play":"Paused"));
@@ -329,6 +348,7 @@ public final class ReplaySession {
    BridgeTelemetryHUD.draw(lines);return;
   }
   lines.addAll(BridgeTelemetryHUD.lines(actor.x,actor.y,actor.z,actor.stats,"Ghost"));
+  lines.add(String.format(Locale.US,"\u00a77View yaw: %.3f | Pitch: %.3f | %s",ReplayTelemetry.angle(actor.yaw),actor.pitch,s.telemetry.jumpTag((int)s.timeline.tick())));
   lines.add("\u00a77Server mode: \u00a7f"+s.run.mode().label);
   BridgeGeometry.Result dimensions=s.data.geometry();
   if(dimensions.available)lines.add(String.format(Locale.US,"\u00a77Platform gap: %.2fb | Height: %+.2fb",dimensions.gap,dimensions.rise));

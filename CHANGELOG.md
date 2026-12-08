@@ -1,5 +1,32 @@
 # Changelog
 
+## [1.10.0](https://github.com/sgggnnn/bridgetap/releases/tag/v1.10.0) - Web replays, comparison and the BridgeTap Launcher
+
+- Web replay player at https://bridgetap.vercel.app/replay with A/B comparison and publish-to-link sharing from the game.
+- BridgeTap Launcher (https://github.com/sgggnnn/bridgetap-launcher) installs the latest BridgeTap release every time Minecraft starts.
+- Shared replays are complete by default; **Anonymize shared replays** hides identity and run metadata.
+- Jump rows and angles appear on the jump tick in game and on the web player.
+- Includes every 1.10.0 development build below. See `docs/releases/v1.10.0.md`.
+
+## 1.10.0-dev.14 — Bridge coordinates in every replay
+
+- Show the saved Flat/Tap Speed/Turn/Fail coordinate table during all replay playback, including imports and comparisons, independently of live chat output and compact/hidden replay information.
+- Follow playback and rewind; preserve saved labels/colors/gain markers, and reconstruct generic jump coordinates when old captures lack saved rows.
+- Use the main HUD layout and add an independent replay-coordinate toggle.
+- Share complete replays by default (player name, UUID, skin, server, date and saved coordinate rows); add a remembered **Anonymize shared replays** option, off by default, to remove them.
+- Show jump rows and their angles on the jump tick instead of one tick early, in game and on the web player.
+
+## 1.10.0-dev.13 — Replay comparison and full telemetry
+
+- Add a full tick/takeoff inspector to normal and compared replays, with XYZ, angles, velocity, inputs, placement counts and CSV exports. Show the last jump Z fraction above each replay ghost.
+- Compare two recordings from the replay library with a shared timeline, aligned trajectory view, per-takeoff time differences and optional synchronized 3D ghosts.
+- Keep both recordings unchanged; use terrain A for the 3D overlay and hold the shorter recording at its final pose. Flag incomplete or differently sized bridges.
+
+## 1.10.0-dev.12 — Persistent islands and Vanilla appearance
+
+- Auto reapply now stores a private island snapshot per server and restores it after restarting, once the start platform is loaded.
+- Add a Vanilla appearance with the Minecraft font, tiled options background, square panels and grey bevelled buttons; blur is disabled in this mode.
+
 ## 1.10.0-dev.11 — Island alignment and OptiFine compatibility
 
 - Fixed automatic island placement picking the wrong start/finish when you stood at the back or side of the start island: without a recorded bridge, the standing edge is now only a tie-break and all four directions are searched for the weighted-plate finish.

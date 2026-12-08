@@ -15,6 +15,7 @@ public abstract class BridgeGlassScreen extends BridgeScreen {
         return UiTheme.alpha(light?0xEDF2F8:theme.appearance==ThemeManager.Appearance.OLED?0x020305:0x12141A,solid?.98:opacity);
     }
     @Override protected void paintBackground(){
+        if(UiTheme.vanilla()){VanillaMenu.background(ui,1120,640);return;}
         ui.glassRect(0,0,1120,640,16,backgroundColor(),UiTheme.alpha(TEXT,.12),.015f);
     }
 

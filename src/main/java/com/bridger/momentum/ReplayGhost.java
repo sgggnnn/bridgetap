@@ -8,9 +8,12 @@ import java.util.UUID;
 /** Native player model; recorded profile properties keep the recorded skin. */
 public final class ReplayGhost extends C_54810664 {
  private final ReplayData.Identity identity;
- private final C_97147141 info;
- public ReplayGhost(C_34399650 world,ReplayData.Identity identity){
-  super(world,profile(identity));this.identity=identity;this.info=new C_97147141(profile(identity));
+ private final C_97147141 info;private String jumpTag="";
+ public void jumpTag(String value){jumpTag=value==null?"":value;}
+ public ReplayGhost(C_34399650 world,ReplayData.Identity identity){this(world,identity,identity);}
+ public ReplayGhost(C_34399650 world,ReplayData.Identity identity,ReplayData.Identity skinIdentity){
+  // Distinct actor UUIDs can share the original authenticated skin profile.
+  super(world,profile(identity));this.identity=identity;this.info=new C_97147141(profile(skinIdentity));
   f_80637786=true;
  }
  private static GameProfile profile(ReplayData.Identity who){
@@ -22,7 +25,7 @@ public final class ReplayGhost extends C_54810664 {
  @Override public boolean m_13836848(){return false;}
  @Override public String m_63406370(){return identity.model;}
  @Override public boolean m_05104748(C_88812351 part){return (identity.modelParts&part.m_23895741())!=0;}
- @Override public C_95231345 m_33641726(){return new C_69136080(identity.displayName);}
+ @Override public C_95231345 m_33641726(){return new C_69136080(identity.displayName+(jumpTag.isEmpty()?"":" \u00a7e["+jumpTag+"]"));}
  public void apply(ReplayData.Frame f){
   m_70517412(f.x,f.y,f.z);
   f_09368719=f_59999765=f.x;f_93723721=f_90348373=f.y;f_84066837=f_88346412=f.z;

@@ -22,7 +22,7 @@ public final class MenuThemeScreen extends BridgeGlassScreen {
         ThemeManager.Settings s=settings();windowHeader("BridgeGlass");
         button("Reset theme",844,25,128,32,true,false,()->update(ThemeManager.Settings.defaults()));button("Back",984,25,104,32,true,false,this::back);
         text("APPEARANCE",40,104,MUTED);
-        String[] modes={"Dark Glass","Light Glass","OLED / Solid Dark"};for(int i=0;i<3;i++){final int mode=i;choice(modes[i],40+i*204,134,188,s.appearance.ordinal()==i,()->update(settings().appearance(ThemeManager.Appearance.values()[mode])));}
+        String[] modes={"Dark Glass","Light Glass","OLED / Solid Dark","Vanilla"};for(int i=0;i<modes.length;i++){final int mode=i;choice(modes[i],40+(i%3)*204,134+(i/3)*40,188,s.appearance.ordinal()==i,()->update(settings().appearance(ThemeManager.Appearance.values()[mode])));}
         text("SURFACE",40,210,MUTED);
         String[] surfaces={"See-through Glass","Tinted / Frosted","Flat / Minimal"};for(int i=0;i<3;i++){final int surface=i;choice(surfaces[i],40+i*204,238,188,s.surface.ordinal()==i,()->update(settings().surface(ThemeManager.Surface.values()[surface])));}
         text("ACCENT COLOR",40,310,MUTED);
@@ -33,9 +33,9 @@ public final class MenuThemeScreen extends BridgeGlassScreen {
         label("Custom HEX",496,332);input("hex",hex,"FF6B00",496,354,140,6,value->hex=value);
         button("Apply HEX",496,392,140,28,hex.matches("[0-9a-fA-F]{6}"),false,false,"Six hexadecimal digits, without #",()->apply(Integer.parseInt(hex,16)));
         text("FINE TUNING",40,464,MUTED);
-        slider("blur","Blur radius",s.blurRadius,0,30," px",40,488,596,s.appearance!=ThemeManager.Appearance.OLED&&s.surface!=ThemeManager.Surface.FLAT,v->update(settings().blur(v)));
-        slider("opacity","Glass opacity",s.glassOpacity,10,95,"%",40,532,596,s.appearance!=ThemeManager.Appearance.OLED&&s.surface!=ThemeManager.Surface.FLAT,v->update(settings().opacity(v)));
-        slider("radius","Corner radius",s.cornerRadius,4,16," px",40,576,596,true,v->update(settings().radius(v)));
+        slider("blur","Blur radius",s.blurRadius,0,30," px",40,488,596,s.appearance!=ThemeManager.Appearance.VANILLA&&s.appearance!=ThemeManager.Appearance.OLED&&s.surface!=ThemeManager.Surface.FLAT,v->update(settings().blur(v)));
+        slider("opacity","Glass opacity",s.glassOpacity,10,95,"%",40,532,596,s.appearance!=ThemeManager.Appearance.VANILLA&&s.appearance!=ThemeManager.Appearance.OLED&&s.surface!=ThemeManager.Surface.FLAT,v->update(settings().opacity(v)));
+        slider("radius","Corner radius",s.cornerRadius,4,16," px",40,576,596,s.appearance!=ThemeManager.Appearance.VANILLA,v->update(settings().radius(v)));
         text("LIVE PREVIEW",768,108,MUTED);
         String appearance=modes[s.appearance.ordinal()],surface=surfaces[s.surface.ordinal()];clipped(appearance+" / "+surface,768,134,296,TEXT);
         label("EVENING PRACTICE",786,188);ui.textScaled("3.850s",786,220,TEXT,1.85f);statusBadge(true,964,222,false);label("Short / 9 jumps / Axis Z",786,268);

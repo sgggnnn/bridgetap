@@ -85,7 +85,7 @@ The launcher uses the `BridgeTapClient` name throughout its local UI strings, ru
 The launcher version controls support:
 
 - **Check updates**: find a newer stable GitHub release, verify the release asset's SHA-256, validate the native 1.8.9 manifest, and select it for the next game launch.
-- **Automatic updates**: explicitly enabled by the user, checked on game launch at most every six hours. An offline/failed check keeps the selected version; development builds are not downgraded to older stable releases.
+- **Automatic updates**: enabled by default; the latest BridgeTap GitHub release is checked and installed every time Minecraft starts. Choosing a JAR or restoring the bundled build pins that version and turns automatic updates off. An offline/failed check keeps the selected version; development builds are not downgraded to older stable releases.
 - **Choose a JAR**: validate and copy a native BridgeTap OneClient JAR into the launcher's version cache. Choosing a local file pins that version and disables automatic updates, including an automatic download already in flight.
 - **Bundled version**: reset to the embedded payload and disable automatic updates. Corrupt selection metadata is retained aside before resetting.
 

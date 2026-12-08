@@ -9,13 +9,25 @@ const MAX_JAR: usize = 128 * 1024 * 1024;
 pub const BUNDLED_VERSION: &str = include_str!("../../assets/bridgetap-version.txt");
 static CHANGE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
-#[derive(Default, Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Selection {
     pub auto_update: bool,
     pub version: Option<String>,
     pub sha256: Option<String>,
     pub last_check: u64,
+}
+/// New installs follow the latest GitHub release automatically; choosing a JAR or
+/// restoring the bundled build pins that version until updates are turned back on.
+impl Default for Selection {
+    fn default() -> Self {
+        Self {
+            auto_update: true,
+            version: None,
+            sha256: None,
+            last_check: 0,
+        }
+    }
 }
 #[derive(Clone)]
 pub struct Release {
@@ -323,7 +335,8 @@ pub async fn maybe_auto_update() {
     let Ok(value) = selection() else {
         return;
     };
-    if !value.auto_update || now.saturating_sub(value.last_check) < 6 * 60 * 60 {
+    // Checked on every launch: one small GitHub API request, well inside its rate limit.
+    if !value.auto_update {
         return;
     }
     let result = async {
@@ -358,6 +371,14 @@ mod tests {
         current.version = Some("1.10.0-dev.10".into());
         current.auto_update = true;
         assert!(!can_replace(&current, "1.9.0", true));
+    }
+    #[test]
+    fn new_installs_follow_the_latest_release() {
+        assert!(Selection::default().auto_update);
+        let missing: Selection = serde_json::from_str("{}").unwrap();
+        assert!(missing.auto_update);
+        let pinned: Selection = serde_json::from_str(r#"{"auto_update":false}"#).unwrap();
+        assert!(!pinned.auto_update);
     }
     #[test]
     fn sha256_matches_the_standard_vector() {

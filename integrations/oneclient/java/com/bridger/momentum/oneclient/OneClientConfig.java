@@ -14,6 +14,7 @@ public final class OneClientConfig extends Config {
     @Switch(title="Velo Z decimals (jump -1t)",category="HUD") public boolean showBridgeVelocity=BridgeConfig.showBridgeVelocity;
     @Switch(title="Both axes + X-Z difference",category="HUD") public boolean showBothAxes=BridgeConfig.showBothAxes;
     @Switch(title="Jump viewing angle (yaw)",category="HUD") public boolean showJumpAngle=BridgeConfig.showJumpAngle;
+    @Switch(title="Replay bridge coordinates",category="HUD") public boolean showReplayCoordinates=BridgeConfig.showReplayCoordinates;
     @Switch(title="Replay information",category="HUD") public boolean showReplayInfo=BridgeConfig.showReplayInfo;
     @Switch(title="Detailed replay information",category="HUD") public boolean detailedReplayInfo=BridgeConfig.detailedReplayInfo;
     @Switch(title="Keystrokes outside replays",category="HUD") public boolean showLiveInputs=BridgeConfig.showLiveInputs;
@@ -29,7 +30,7 @@ public final class OneClientConfig extends Config {
     public OneClientConfig(){super("bridgetap-oneconfig.json","assets/bridgetap/icon.png","BridgeTap",Category.UTILITY);initialize(false);}
     @Override protected void onInitialized(Tree tree){
         super.onInitialized(tree);tree.addMetadata("mod_card_authors","sggn");
-        for(String field:new String[]{"modEnabled","coordinatesVisible","showBridgeVelocity","showJumpAngle","showBothAxes","showReplayInfo","detailedReplayInfo","showReplayInputs","showLiveInputs","backgroundEnabled","textShadow","chatOutput","hideOnF3","showGainType","tickOffset","plateTickOffset","turnTicks"}){
+        for(String field:new String[]{"modEnabled","coordinatesVisible","showBridgeVelocity","showJumpAngle","showBothAxes","showReplayInfo","showReplayCoordinates","detailedReplayInfo","showReplayInputs","showLiveInputs","backgroundEnabled","textShadow","chatOutput","hideOnF3","showGainType","tickOffset","plateTickOffset","turnTicks"}){
             Runnable apply=()->{try{if(field.equals("modEnabled"))BridgeRuntime.setEnabled(modEnabled);else{BridgeConfig.class.getField(field.equals("coordinatesVisible")?"enabled":field).set(null,getClass().getField(field).get(this));BridgeConfig.save();}}catch(ReflectiveOperationException ex){throw new IllegalStateException(ex);}};
             apply.run();addCallback(field,apply);
         }
@@ -37,7 +38,7 @@ public final class OneClientConfig extends Config {
     @SuppressWarnings({"rawtypes","unchecked"})
     public void syncFromBridge(){
         NativeHudStyles.sync();
-        for(String field:new String[]{"modEnabled","coordinatesVisible","showBridgeVelocity","showJumpAngle","showBothAxes","showReplayInfo","detailedReplayInfo","showReplayInputs","showLiveInputs","backgroundEnabled","textShadow","chatOutput","hideOnF3","showGainType","tickOffset","plateTickOffset","turnTicks"}){
+        for(String field:new String[]{"modEnabled","coordinatesVisible","showBridgeVelocity","showJumpAngle","showBothAxes","showReplayInfo","showReplayCoordinates","detailedReplayInfo","showReplayInputs","showLiveInputs","backgroundEnabled","textShadow","chatOutput","hideOnF3","showGainType","tickOffset","plateTickOffset","turnTicks"}){
             try{org.polyfrost.oneconfig.api.config.v1.Property property=getProperty(field);Object value=BridgeConfig.class.getField(field.equals("coordinatesVisible")?"enabled":field).get(null);if(!java.util.Objects.equals(property.get(),value))property.set(value);}catch(ReflectiveOperationException ex){throw new IllegalStateException(ex);}
         }
     }

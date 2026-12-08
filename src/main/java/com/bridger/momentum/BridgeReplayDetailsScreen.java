@@ -17,9 +17,11 @@ public final class BridgeReplayDetailsScreen extends BridgeGlassScreen {
         rect(32,214,1056,1,UiTheme.alpha(TEXT,.06));text("BRIDGE COORDINATES",32,232,UiTheme.alpha(TEXT,.5));
         if(run.details.isEmpty())label("No bridge coordinate samples were saved for this run.",32,280);
         for(int i=0;i<10&&offset+i<run.details.size();i++)clipped(run.details.get(offset+i),32,268+i*24,1056,TEXT);
-        button("Previous",32,550,106,32,offset>0,false,()->scroll(0,0,-10));button("Next",150,550,106,32,offset+10<run.details.size(),false,()->scroll(0,0,10));label(Math.min(offset+1,run.details.size())+" - "+Math.min(offset+10,run.details.size())+" / "+run.details.size(),280,560);
+        button("Previous",32,550,106,32,offset>0,false,()->scroll(0,0,-10));button("Next",150,550,106,32,offset+10<run.details.size(),false,()->scroll(0,0,10));label(Math.min(offset+1,run.details.size())+" - "+Math.min(offset+10,run.details.size())+" / "+run.details.size(),280,516);
+        button("Tick / jump data",280,550,216,32,true,false,()->open(new ReplayTelemetryScreen(this,run)));
+        button("Open in Browser",508,550,192,32,BridgeTracker.history().hasReplay(run),false,()->open(new ReplayShareScreen(this,run,true)));
         button("Export file",712,550,164,32,true,false,()->{try{BridgeTracker.history().exportReplay(run);message=BridgeFileActions.open(BridgeTracker.history().exportsFolder());}catch(Exception ex){message="Could not export this replay file.";}});
-        button("Copy share code",888,550,200,32,true,false,()->open(new ReplayShareScreen(this,run)));
+        button("Partager le replay",888,550,200,32,true,false,()->open(new ReplayShareScreen(this,run)));
         windowStatus(message.isEmpty()?"Scroll to review jump samples / Your recording stays unchanged":message);
     }
     @Override protected void scroll(int x,int y,int direction){offset=Math.max(0,Math.min(Math.max(0,run.details.size()-10),offset+direction));}

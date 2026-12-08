@@ -19,7 +19,7 @@ public final class ReplayToolsScreen extends BridgeGlassScreen {
   button("BridgeTap Settings",32,514,184,32,true,false,()->open(new BridgeSettingsScreen(this)));button("Join Discord",32,558,184,32,true,false,()->message=CommunityLinks.discord());
   ui.strongText(CATEGORIES[category],264,104,TEXT,1.2f);clipped(DESCRIPTIONS[category],264,132,824,MUTED);
   if(category==0){
-   item("Copy share code","Share a replay through a message.",0,run!=null,()->open(new ReplayShareScreen(this,run)));
+   item("Partager le replay","Publie un replay et copie son lien.",0,run!=null,()->open(new ReplayShareScreen(this,run)));
    item("Export replay file","Save a .btreplay to send to a friend.",1,run!=null,()->action(()->{java.nio.file.Path file=BridgeTracker.history().exportReplay(run);message="Exported: "+file.getFileName();BridgeFileActions.open(BridgeTracker.history().exportsFolder());}));
    item("Export video","Render a video of this replay.",2,run!=null,()->open(new ReplayVideoExportScreen(this,run)));
    item("Bookmarks","Jump to key moments in this replay.",3,run!=null,()->open(new ReplayBookmarksScreen(this,run)));

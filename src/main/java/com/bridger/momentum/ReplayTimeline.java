@@ -9,13 +9,14 @@ public final class ReplayTimeline {
  private boolean playing=true;
  private int loopStart=-1,loopEnd=-1;private boolean looping;
  public ReplayTimeline(ReplayData data){this(data,Double.NaN);}
- public ReplayTimeline(ReplayData data,double recordedSeconds){
+ public ReplayTimeline(ReplayData data,double recordedSeconds){this(data,recordedSeconds,0);}
+ public ReplayTimeline(ReplayData data,double recordedSeconds,int minimumEndTick){
   this.data=data;
   int last=data.frames.size()-1;
   // Legacy recordings omitted the arrival sample: hold their final known pose
   // for that one tick, preserving the run's saved duration without inventing data.
   double expected=recordedSeconds*20;
-  endTick=!data.truncated&&Double.isFinite(expected)&&Math.abs(expected-(last+1))<.0001?last+1:last;
+  endTick=Math.max(Math.min(ReplayData.MAX_FRAMES,Math.max(0,minimumEndTick)),!data.truncated&&Double.isFinite(expected)&&Math.abs(expected-(last+1))<.0001?last+1:last);
  }
  public double tick(){return tick;}
  public double seconds(){return tick/20;}

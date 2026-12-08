@@ -171,7 +171,8 @@ public final class ReplayFolderScreen extends BridgeGlassScreen {
         else button("Play Replay",816,434,272,44,BridgeTracker.history().hasReplay(run),true,false,"Statistics-only recordings cannot be played",this::watch);
         button("Rename",816,492,130,36,true,false,this::rename);button(run.isProtected()?"Saved":"Save replay",958,492,130,36,!run.isProtected(),false,false,run.isProtected()?"This replay is already saved and protected":"Protect this replay from cleanup",this::save);
         button("Move",816,540,130,32,true,false,()->{moving=true;context="";});dangerButton("Delete",958,540,130,32,true,"Move to reversible library Trash",this::requestDelete);
-        button("View full details",816,582,272,26,true,false,()->open(new BridgeReplayDetailsScreen(this,run)));
+        button("View full details",816,582,172,26,true,false,()->open(new BridgeReplayDetailsScreen(this,run)));
+        button("Compare",1000,582,88,26,BridgeTracker.history().hasReplay(run),false,()->{List<RunHistory.Run> choices=new ArrayList<>();for(RunHistory.Run candidate:all)if(!trashed(candidate))choices.add(candidate);open(new ReplayComparisonScreen(this,run,choices));});
     }
     @Override protected void rightClick(int x,int y){
         if(!modal.isEmpty())return;for(int i=page*PAGE_SIZE;i<Math.min(rows.size(),page*PAGE_SIZE+PAGE_SIZE);i++){int y0=ROW_TOP+(i-page*PAGE_SIZE)*ROW_HEIGHT;if(x>=252&&x<780&&y>=y0&&y<y0+44){selected=rows.get(i).id;context=selected;contextX=Math.min(x,VIEW_WIDTH-204);contextY=Math.min(y,VIEW_HEIGHT-204);focus="";pressX=0;return;}}context="";

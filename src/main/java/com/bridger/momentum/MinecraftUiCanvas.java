@@ -28,13 +28,13 @@ public final class MinecraftUiCanvas implements UiCanvas {
     public void glassRect(double x,double y,double w,double h,double radius,int fill,int border,float reflection){if(!GlassRenderer.rounded(x,y,w,h,radius,fill,border,reflection))UiCanvas.super.glassRect(x,y,w,h,radius,fill,border,reflection);}
     public void polygon(double[] px,double[] py,int color){GlassRenderer.polygon(px,py,color);}
     public void rect(int x,int y,int width,int height,int color){if(!menu){if(width>0&&height>0)C_29058632.m_57734177(x,y,x+width,y+height,color);return;}if(width>0&&height>0)GlassRenderer.polygon(new double[]{x,x+width,x+width,x},new double[]{y,y,y+height,y+height},color);}
-    public void text(String value,int x,int y,int color){if(menu)MenuFontRenderer.draw(value,x,y,color,density);else if(style<0)HudText.draw(font,value,x,y,color,false);else HudText.drawStyled(style,font,value,x,y,color);}
-    public int width(String value){return menu?MenuTypography.width(value):HudText.width(font,value);}
+    public void text(String value,int x,int y,int color){if(menu&&UiTheme.vanilla()){textScaled(value,x,y,color,1);return;}if(menu)MenuFontRenderer.draw(value,x,y,color,density);else if(style<0)HudText.draw(font,value,x,y,color,false);else HudText.drawStyled(style,font,value,x,y,color);}
+    public int width(String value){return menu&&UiTheme.vanilla()?(int)Math.ceil(HudText.width(font,value)*4/3.0):menu?MenuTypography.width(value):HudText.width(font,value);}
     public void strongText(String value,int x,int y,int color,float scale){
-        if(!menu){textScaled(value,x,y,color,scale);return;}
+        if(!menu||UiTheme.vanilla()){textScaled(value,x,y,color,scale);return;}
         GL11.glPushMatrix();try{GL11.glTranslatef(x,y,0);GL11.glScalef(scale,scale,1);MenuFontRenderer.draw(value,0,0,color,density*scale,true);}finally{GL11.glPopMatrix();}
     }
     public void textScaled(String value,int x,int y,int color,float scale){
-        GL11.glPushMatrix();try{GL11.glTranslatef(x,y,0);GL11.glScalef(scale,scale,1);if(menu)MenuFontRenderer.draw(value,0,0,color,density*scale);else if(style<0)HudText.draw(font,value,0,0,color,false);else HudText.drawStyled(style,font,value,0,0,color);}finally{GL11.glPopMatrix();}
+        GL11.glPushMatrix();try{GL11.glTranslatef(x,y,0);GL11.glScalef(scale,scale,1);if(menu&&UiTheme.vanilla()){GL11.glScalef(4f/3f,4f/3f,1);HudText.draw(font,value,0,0,color,true);}else if(menu)MenuFontRenderer.draw(value,0,0,color,density*scale);else if(style<0)HudText.draw(font,value,0,0,color,false);else HudText.drawStyled(style,font,value,0,0,color);}finally{GL11.glPopMatrix();}
     }
 }

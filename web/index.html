@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Review and share your bridging replays with BridgeTap.">
+  <title>BridgeTap — Bridging Replays</title>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="BridgeTap">
+  <meta property="og:title" content="BridgeTap — Bridging Replays">
+  <meta property="og:description" content="Watch, compare, and share interactive 3D bridging replays.">
+  <meta property="og:image" content="https://bridgetap.vercel.app/bridge.jpg">
+  <meta property="og:image:alt" content="BridgeTap replay player">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#70e8da">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/main.js"></script>
+</head>
+<body>
+  <header><a class="brand" href="/">Bridge<span>Tap</span></a><nav>
+    <a href="/replay">Replays</a><a href="https://discord.gg/7gYxewvgjD">Discord</a>
+    <a href="https://github.com/sgggnnn/bridgetap">GitHub</a>
+  </nav></header>
+  <main>
+    <section id="home">
+      <div class="hero">
+        <p class="eyebrow">CLIENT MOD · MINECRAFT 1.8.9</p>
+        <h1>Replay every jump.</h1>
+        <p>Record your bridging runs, review your block placements, and share replays with a link.</p>
+        <div class="actions"><a class="primary" href="/replay">Open a replay ↗</a>
+          <a class="secondary" href="https://github.com/sgggnnn/bridgetap/releases/latest">Download the mod</a></div>
+      </div>
+      <figure><img src="/bridge.jpg" alt="A BridgeTap replay playing in Minecraft"><figcaption>The in-game BridgeTap replay player.</figcaption></figure>
+    </section>
+    <section id="replay" hidden>
+      <h1>Replay player</h1>
+      <label class="upload">Open a .btreplay file <input type="file" id="file" accept=".btreplay"></label>
+      <p id="status" role="status"></p>
+      <div id="player" hidden>
+        <div class="viewport" id="replay-viewport">
+          <div id="stage" aria-label="3D replay scene"></div>
+          <div class="replay-left-hud">
+          <div class="coordinates-hud" aria-label="Recorded coordinates and angles">
+            <div class="coordinates-row">
+              <strong class="replay-a">A</strong>
+              <div><div id="coords-a"></div><div class="recorded-angles" id="angles-a"></div></div>
+            </div>
+            <div class="coordinates-row" id="coords-b-row" hidden>
+              <strong class="replay-b">B</strong>
+              <div><div id="coords-b"></div><div class="recorded-angles" id="angles-b"></div></div>
+            </div>
+          </div>
+          <div class="keystrokes" aria-label="Recorded inputs">
+            <div class="key-panel" id="keys-a">
+              <strong class="replay-a">A</strong><small class="key-missing" hidden>No input data recorded</small>
+              <div class="key-grid"><span class="key-forward" data-bit="0">W</span><span data-bit="2">A</span><span data-bit="1">S</span><span data-bit="3">D</span>
+                <span class="key-jump" data-bit="4">Space</span><span class="key-click" data-bit="7">LMB</span><span class="key-click" data-bit="8">RMB</span></div>
+            </div>
+            <div class="key-panel" id="keys-b" hidden>
+              <strong class="replay-b">B</strong><small class="key-missing" hidden>No input data recorded</small>
+              <div class="key-grid"><span class="key-forward" data-bit="0">W</span><span data-bit="2">A</span><span data-bit="1">S</span><span data-bit="3">D</span>
+                <span class="key-jump" data-bit="4">Space</span><span class="key-click" data-bit="7">LMB</span><span class="key-click" data-bit="8">RMB</span></div>
+            </div>
+          </div>
+          <div class="bridge-summaries" aria-label="Bridge summary">
+            <section id="bridge-summary-a"></section>
+            <section id="bridge-summary-b" hidden></section>
+          </div>
+          </div>
+          <div class="replay-hud">
+            <div class="viewport-actions">
+              <button type="button" id="fly">Enable free flight</button>
+              <button type="button" id="fullscreen" aria-pressed="false">Fullscreen</button>
+            </div>
+            <span id="cursor-hint" class="viewport-status" hidden>Scroll or press 1–9 to select · Click to use · Tab to release cursor</span>
+            <span id="fullscreen-status" class="viewport-status" role="status" hidden></span>
+            <div id="hotbar-time" class="hotbar-time" aria-label="Replay time"></div>
+            <div class="hotbar" role="group" aria-label="Replay tools">
+              <button type="button" data-slot="1" title="Skip backward" aria-label="Skip backward"><small>1</small><span aria-hidden="true">◀</span></button>
+              <button type="button" data-slot="2" title="Play" aria-label="Play"><small>2</small><span aria-hidden="true">▶</span></button>
+              <button type="button" data-slot="3" title="Skip forward" aria-label="Skip forward"><small>3</small><span aria-hidden="true">▶</span></button>
+              <button type="button" data-slot="4" title="Change playback speed" aria-label="Change playback speed"><small>4</small><span aria-hidden="true">1×</span></button>
+              <button type="button" data-slot="5" title="View jumps" aria-label="View jumps"><small>5</small><span aria-hidden="true">⚑</span></button>
+              <span class="empty"></span><span class="empty"></span><span class="empty"></span>
+              <button type="button" data-slot="9" title="Exit replay" aria-label="Exit replay"><small>9</small><span aria-hidden="true">⏻</span></button>
+            </div>
+          </div>
+          <dialog id="jumps"><form method="dialog"><button>Close</button></form>
+            <h2>Detected jumps</h2><ol id="jump-list"></ol>
+          </dialog>
+        </div>
+        <div class="controls">
+          <button id="play">Play</button><button id="previous" title="Previous tick">−1</button>
+          <button id="next" title="Next tick">+1</button>
+          <input id="seek" type="range" min="0" value="0" step="1" aria-label="Replay position">
+          <output id="time"></output>
+          <select id="speed" aria-label="Playback speed"><option>.25</option><option>.5</option><option selected>1</option><option>2</option><option>4</option></select>
+          <select id="camera" aria-label="Camera"><option value="orbit">Orbit</option><option value="pov">First person</option><option value="free">Free camera</option></select>
+          <label><input id="loop" type="checkbox"> Loop</label>
+          <button id="loop-a" title="Set loop start at the current tick">A</button>
+          <button id="loop-b" title="Set loop end at the current tick">B</button>
+        </div>
+        <p class="hint">In free flight, look around with the mouse and move with WASD or ZQSD. Press Space to rise, Shift to descend, and Ctrl to fly faster. Press Tab or E to release the cursor. Select a tool with the mouse wheel or keys 1–9, then click or press Enter to use it. Click the player to enter first-person view. Press Shift to return to the free camera.</p>
+        <output id="telemetry"></output>
+        <section class="comparison" aria-label="Compare replays">
+          <label>Open replay B for comparison <input id="reference-file" type="file" accept=".btreplay"></label>
+          <button type="button" id="remove-reference" hidden>Remove replay B</button>
+          <p id="reference-status" role="status"></p>
+          <div id="comparison-results" hidden>
+            <p><span class="replay-a">A · World and block placements</span> <span class="replay-b">B · Reference player</span></p>
+            <label><input id="align-reference" type="checkbox" checked> Align starting positions and directions</label>
+            <p id="comparison-summary"></p>
+            <table><thead><tr><th scope="col">Current tick data</th><th scope="col">A</th><th scope="col">B</th></tr></thead>
+              <tbody id="comparison-data"></tbody></table>
+            <output id="comparison-distance"></output>
+            <details><summary>Compare jumps</summary>
+              <p class="hint">Momentum is the three decimal digits of Z on the jump tick, as in the mod. CPS, key presses, yaw, and pitch are sampled on the jump tick.</p>
+              <div class="jump-table">
+                <table><thead><tr><th scope="col">Jump</th><th scope="col">A time</th><th scope="col">B time</th><th scope="col">Time difference B − A</th>
+                  <th scope="col">Momentum (Z)</th><th scope="col">CPS (L / R / M)</th><th scope="col">Yaw / pitch at takeoff</th><th scope="col">Keys at takeoff</th></tr></thead>
+                  <tbody id="comparison-jumps"></tbody></table>
+              </div>
+              <p id="no-comparison-jumps" hidden>No jumps detected in either replay.</p>
+              <div class="jump-chart-legend"><span class="replay-a">Replay A · solid</span><span class="replay-b">Replay B · dashed</span></div>
+              <div class="jump-charts">
+                <figure><figcaption>Momentum by jump</figcaption><div id="momentum-chart"></div></figure>
+                <figure><figcaption>CPS by jump</figcaption>
+                  <label>Mouse button <select id="cps-button"><option value="0">Left click</option><option value="1" selected>Right click</option><option value="2">Middle click</option></select></label>
+                  <div id="cps-chart"></div>
+                </figure>
+              </div>
+            </details>
+          </div>
+        </section>
+        <div class="share"><label id="consentLabel"><input id="consent" type="checkbox"> Anyone with the link can access this file. To publish an anonymized replay, use the sharing option in the mod's replay details.</label>
+          <button id="publish" disabled aria-describedby="publish-status">Publish replay</button><a id="link" hidden></a>
+          <p id="publish-status" role="status" hidden></p></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

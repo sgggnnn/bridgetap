@@ -8,7 +8,7 @@ import java.util.*;
 
 /** Local BridgeGlass settings, independent of replay data and OneClient configuration. */
 public final class ThemeManager {
-    public enum Appearance {DARK_GLASS,LIGHT_GLASS,OLED}
+    public enum Appearance {DARK_GLASS,LIGHT_GLASS,OLED,VANILLA}
     public enum Surface {SEE_THROUGH,FROSTED,FLAT}
     public static final int DEFAULT_ACCENT=0xFFFF6B00;
     public static final class Settings {
@@ -25,7 +25,7 @@ public final class ThemeManager {
         public Settings blur(int value){return new Settings(appearance,surface,accent,value,glassOpacity,cornerRadius);}
         public Settings opacity(int value){return new Settings(appearance,surface,accent,blurRadius,value,cornerRadius);}
         public Settings radius(int value){return new Settings(appearance,surface,accent,blurRadius,glassOpacity,value);}
-        public boolean blurEnabled(){return appearance!=Appearance.OLED&&surface!=Surface.FLAT&&blurRadius>0;}
+        public boolean blurEnabled(){return appearance!=Appearance.VANILLA&&appearance!=Appearance.OLED&&surface!=Surface.FLAT&&blurRadius>0;}
         public int effectiveBlur(){return blurEnabled()?Math.min(30,surface==Surface.FROSTED?(int)Math.round(blurRadius*1.35):blurRadius):0;}
     }
     private static int clamp(int value,int low,int high){return Math.max(low,Math.min(high,value));}

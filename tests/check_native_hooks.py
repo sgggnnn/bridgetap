@@ -154,6 +154,7 @@ assert not mc_mixin.calls('com/bridger/momentum/ReplaySession','exit','()V'),'A 
 assert not any(isinstance(c,tuple) and c[0]==7 and mc_mixin.cp[c[1]]=='net/minecraft/unmapped/C_55401126' for c in mc_mixin.cp),'The native Escape pause menu is still intercepted'
 assert hud.calls('com/bridger/momentum/BridgeLayoutScreen','<init>','(Lnet/minecraft/unmapped/C_85740840;)V'),'Replay HUD editor shortcut is not wired'
 assert session.calls('com/bridger/momentum/ReplayInputOverlay','paint','(Lcom/bridger/momentum/UiCanvas;IILcom/bridger/momentum/ReplayData$TickStats;)V'),'Recorded input overlay is not rendered'
+assert session.has_call(next(a for n,_,a in session.methods if n=='renderHud'),session.calls('com/bridger/momentum/ReplayCoordinateOverlay','render','(Lcom/bridger/momentum/ReplayCoordinateLog;Lcom/bridger/momentum/ReplayCoordinateLog;D)V')),'Bridge coordinate overlay is missing from replay HUD'
 tracker=Class(mod.read('com/bridger/momentum/BridgeTracker.class'))
 block_placed=next(a for n,_,a in tracker.methods if n=='onBlockPlaced')
 assert tracker.has_call(block_placed,tracker.calls('com/bridger/momentum/RunStartCooldown','ready','(I)Z')),'New bridge placements bypass the restart cooldown'
@@ -162,8 +163,10 @@ placements=Class(mod.read('com/bridger/momentum/PlacementHooks.class'))
 finish=next(a for n,_,a in placements.methods if n=='finish')
 assert placements.has_call(finish,placements.calls('com/bridger/momentum/BridgeTracker','isBridging','()Z')),'Post-run placements can still enter a completed recording'
 assert session.calls('com/bridger/momentum/ReplayTimeline','cycleSpeed','()V'),'Playback speed control is not wired'
-constructor=next(a for n,_,a in session.methods if n=='<init>')
+constructor=next(a for n,d,a in session.methods if n=='<init>' and 'Lcom/bridger/momentum/ReplayComparison;' in d)
 assert session.has_call(constructor,session.calls('com/bridger/momentum/ReplayControls','slots','()[I')),'Replay inventory does not use the replay-tool definition'
+assert session.has_call(constructor,session.calls('com/bridger/momentum/ReplayComparison','referencePose','(D)Lcom/bridger/momentum/ReplayData$Frame;')),'Comparison ghost is missing from replay construction'
+assert session.has_call(next(a for n,_,a in session.methods if n=='beginRender'),session.calls('com/bridger/momentum/ReplayComparison','referencePose','(D)Lcom/bridger/momentum/ReplayData$Frame;')),'Reference ghost is not sampled from the shared render clock'
 targeting=next(a for n,_,a in session.methods if n=='aimsAtGhost')
 assert session.has_call(targeting,session.calls('net/minecraft/unmapped/C_34399650','m_82559274','(Lnet/minecraft/unmapped/C_94584382;Lnet/minecraft/unmapped/C_94584382;)Lnet/minecraft/unmapped/C_24654288;')),'POV picking does not check replay-world occlusion'
 camera=Class(mod.read('com/bridger/momentum/ReplayCamera.class'))

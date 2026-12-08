@@ -116,7 +116,7 @@ public class RunHistory {
   return value;
  }
  private static String validServer(String server){if(server==null||server.length()>255)throw new IllegalArgumentException("Invalid server address");for(int i=0;i<server.length();i++)if(server.charAt(i)<32||server.charAt(i)==127||server.charAt(i)=='\u00a7')throw new IllegalArgumentException("Invalid server address");return server.trim();}
- private static Properties metadata(Run run){
+ static Properties metadata(Run run){
   Properties p=new Properties();p.setProperty("id",run.id);p.setProperty("status",run.status);p.setProperty("time",String.valueOf(run.time));p.setProperty("jumps",String.valueOf(run.jumps));p.setProperty("axis",run.axis);p.setProperty("created",String.valueOf(run.created));p.setProperty("count",String.valueOf(run.details.size()));p.setProperty("name",run.name);
   if(run.modeReady()){p.setProperty("mode.version","3");p.setProperty("mode",run.mode().name());p.setProperty("mode.measured",String.valueOf(run.modeMeasurement.available));if(run.modeMeasurement.available){p.setProperty("mode.gap",String.valueOf(run.modeMeasurement.gap));p.setProperty("mode.rise",String.valueOf(run.modeMeasurement.rise));}}
   p.setProperty("server",run.server);p.setProperty("protected",String.valueOf(run.protectedSave));p.setProperty("imported",String.valueOf(run.imported));for(int i=0;i<run.details.size();i++)p.setProperty("line."+i,run.details.get(i));return p;

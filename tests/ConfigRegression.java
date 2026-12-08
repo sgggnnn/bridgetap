@@ -1,6 +1,7 @@
 import com.bridger.momentum.BridgeConfig;
 public class ConfigRegression {
  public static void main(String[] args){
+  if(!BridgeConfig.showReplayCoordinates)throw new AssertionError("Replay coordinate table must default ON");BridgeConfig.showReplayCoordinates=false;BridgeConfig.save();BridgeConfig.showReplayCoordinates=true;BridgeConfig.load();if(BridgeConfig.showReplayCoordinates)throw new AssertionError("Replay coordinate table option did not persist");BridgeConfig.showReplayCoordinates=true;
   if(BridgeConfig.showLiveInputs)throw new AssertionError("Live keystrokes must default OFF");
   BridgeConfig.showLiveInputs=true;BridgeConfig.save();BridgeConfig.showLiveInputs=false;BridgeConfig.load();if(!BridgeConfig.showLiveInputs)throw new AssertionError("Live keystrokes option did not persist");BridgeConfig.showLiveInputs=false;
   if(BridgeConfig.tickOffset!=0||BridgeConfig.plateTickOffset!=0)throw new AssertionError("Both offsets default to zero");

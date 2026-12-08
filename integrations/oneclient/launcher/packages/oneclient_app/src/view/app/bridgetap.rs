@@ -59,7 +59,7 @@ impl Component for BridgeTap {
                 })))
             .child(Button::new().text(if auto {"Automatic updates: enabled"} else {"Automatic updates: disabled"}).disabled(*busy.read()).on_press(move |_| {
                 busy.set(true);spawn(async move {
-                    message.set(match versions::set_auto_update(!auto).await {Ok(())=>"Preference saved. Updates are checked on launch, at most every 6 hours. Newer builds are never downgraded.".into(),Err(e)=>e});
+                    message.set(match versions::set_auto_update(!auto).await {Ok(())=>"Preference saved. The latest BridgeTap release is installed every time Minecraft starts. Newer builds are never downgraded.".into(),Err(e)=>e});
                     let next = *revision.peek()+1; revision.set(next);busy.set(false);
                 });
             }));

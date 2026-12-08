@@ -24,9 +24,12 @@ public class BridgeConfig {
     public static boolean autoFailAnalysis = false;
     public static String failedDisplay = "ALL";
     public static boolean showReplayInfo = true;
+    public static boolean showReplayCoordinates = true;
     public static boolean detailedReplayInfo = false;
     public static boolean showBridgeVelocity = false;
     public static boolean showJumpAngle = false;
+    /** Off by default: shared replays keep the player identity and the run's saved details. */
+    public static boolean anonymizeSharedReplays = false;
     public static boolean showBothAxes = false;
     public static boolean showReplayInputs = true;
     public static boolean showLiveInputs = false;
@@ -77,8 +80,10 @@ public class BridgeConfig {
             if(!java.util.Arrays.asList("ALL","HIDE","FAIL_TAPS_ONLY").contains(failedDisplay))failedDisplay="ALL";
             showBridgeVelocity = Boolean.parseBoolean(props.getProperty("showBridgeVelocity", "false"));
             showJumpAngle = Boolean.parseBoolean(props.getProperty("showJumpAngle", "false"));
+            anonymizeSharedReplays = Boolean.parseBoolean(props.getProperty("anonymizeSharedReplays", "false"));
             showBothAxes = Boolean.parseBoolean(props.getProperty("showBothAxes", "false"));
             showReplayInfo = Boolean.parseBoolean(props.getProperty("showReplayInfo", "true"));
+            showReplayCoordinates = Boolean.parseBoolean(props.getProperty("showReplayCoordinates", "true"));
             detailedReplayInfo = Boolean.parseBoolean(props.getProperty("detailedReplayInfo", "false"));
             showLiveInputs = Boolean.parseBoolean(props.getProperty("showLiveInputs", "false"));
             showReplayInputs = Boolean.parseBoolean(props.getProperty("showReplayInputs", "true"));
@@ -137,8 +142,10 @@ public class BridgeConfig {
                 props.setProperty("failedDisplay", failedDisplay);
                 props.setProperty("showBridgeVelocity",String.valueOf(showBridgeVelocity));
                 props.setProperty("showJumpAngle",String.valueOf(showJumpAngle));
+                props.setProperty("anonymizeSharedReplays",String.valueOf(anonymizeSharedReplays));
                 props.setProperty("showBothAxes",String.valueOf(showBothAxes));
                 props.setProperty("showReplayInfo", String.valueOf(showReplayInfo));
+                props.setProperty("showReplayCoordinates", String.valueOf(showReplayCoordinates));
                 props.setProperty("detailedReplayInfo", String.valueOf(detailedReplayInfo));
                 props.setProperty("showLiveInputs", String.valueOf(showLiveInputs));
                 props.setProperty("showReplayInputs", String.valueOf(showReplayInputs));

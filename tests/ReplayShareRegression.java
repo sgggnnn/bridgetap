@@ -18,9 +18,13 @@ public final class ReplayShareRegression {
   ReplayData.Identity identity=new ReplayData.Identity("12345678-1234-1234-1234-123456789012","PrivatePlayer","PrivatePlayer","skin-value","signature","default",127);
   ReplayData recording=new ReplayData(Arrays.asList(new ReplayData.Frame(1,65,2),new ReplayData.Frame(1.2,65.4,2.2)),Collections.singletonList(new ReplayData.Block(1,64,2,24,0,1,true)),false,identity,0,6000);
   source.add("SUCCESS",.05,1,"Z",Arrays.asList("Tap Speed #1: 123", "private C:/Users/secret"),recording,"private.example");RunHistory.Run run=source.recent().get(0);source.rename(run,"PrivatePlayer personal path");Path original=source.exportReplay(run);String hash=UpdateInstaller.hash(original);
-  byte[] shared=ReplaySharing.prepare(source,run,false);ReplayArchive.Content content=ReplayArchive.read(shared);String meta=content.metadata.toString();
+  byte[] shared=ReplaySharing.prepare(source,run,true);ReplayArchive.Content content=ReplayArchive.read(shared);String meta=content.metadata.toString();
   check(content.replay.identity.name.equals("Player")&&content.replay.identity.textureValue.isEmpty()&&!meta.contains("PrivatePlayer")&&!meta.contains("C:/")&&!meta.contains("private.example"),"Anonymous sharing leaked identity or metadata");
-  check(ReplayArchive.read(ReplaySharing.prepare(source,run,true)).replay.identity.name.equals("PrivatePlayer"),"Explicit identity inclusion lost recorded identity");
+  ReplayArchive.Content full=ReplayArchive.read(ReplaySharing.prepare(source,run,false));
+  check(full.replay.identity.name.equals("PrivatePlayer")&&full.replay.identity.textureValue.equals("skin-value"),"Default sharing lost recorded identity");
+  check("private.example".equals(full.metadata.getProperty("server"))&&"PrivatePlayer personal path".equals(full.metadata.getProperty("name"))&&"Tap Speed #1: 123".equals(full.metadata.getProperty("line.0"))&&"2".equals(full.metadata.getProperty("count")),"Default sharing dropped run metadata or saved rows");
+  check(!run.id.equals(full.metadata.getProperty("id"))&&full.metadata.getProperty("protected")==null&&full.metadata.getProperty("imported")==null,"Default sharing reused the source id or local flags");
+  check(!BridgeConfig.anonymizeSharedReplays,"Anonymized sharing must be opt-in");
   String code=ReplayShareCode.encode(shared);ReplayArchive.Content decoded=ReplayShareCode.decode(code);check(decoded.replay.frames.get(1).x==1.2&&decoded.replay.blocks.get(0).placed,"Share code lost frames/placement provenance");
   check(ReplayShareCode.decode("```\n"+code+"\n```").replay.frames.size()==2,"Messenger code fences failed");
   rejected(()->ReplayShareCode.decode(code.substring(0,code.length()-2)));rejected(()->ReplayShareCode.decode(code.substring(0,6)+(code.charAt(6)=='a'?'b':'a')+code.substring(7)));rejected(()->ReplayShareCode.decode(code.replace("BTR1:","BTR2:")));rejected(()->ReplayShareCode.decode(new String(new char[ReplayShareCode.MAX_CHARS+33])));

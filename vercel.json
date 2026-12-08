@@ -1,0 +1,1 @@
+{"installCommand":"npm --prefix web ci","buildCommand":"npm --prefix web run build","outputDirectory":"web/dist","rewrites":[{"source":"/replay","destination":"/index.html"},{"source":"/replay/:id","destination":"/index.html"}]}

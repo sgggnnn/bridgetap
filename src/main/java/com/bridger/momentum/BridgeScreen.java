@@ -39,7 +39,7 @@ public abstract class BridgeScreen extends C_85740840 {
     }
     protected abstract void paint();
     public final void drawPreview(UiCanvas canvas,int mx,int my) {
-        UiTheme.refresh();BG=UiTheme.BACKGROUND;PANEL=UiTheme.PANEL;RAISED=UiTheme.RAISED;BORDER=UiTheme.BORDER;TEXT=UiTheme.TEXT;MUTED=UiTheme.SECONDARY;GREEN=UiTheme.SUCCESS;RED=UiTheme.FAILURE;ACCENT=UiTheme.accent();ThemeManager.local().tick();motion.frame(System.nanoTime());ui=canvas;mouseX=mx;mouseY=my;actions.clear();overlays.clear();activeField=null;tooltipText="";forbidden=false;
+        UiTheme.refresh();BG=UiTheme.BACKGROUND;PANEL=UiTheme.PANEL;RAISED=UiTheme.RAISED;BORDER=UiTheme.BORDER;TEXT=UiTheme.TEXT;MUTED=UiTheme.SECONDARY;GREEN=UiTheme.SUCCESS;RED=UiTheme.FAILURE;ACCENT=UiTheme.accent();ThemeManager.local().tick();motion.frame(System.nanoTime());ui=UiTheme.vanilla()?new VanillaUiCanvas(canvas):canvas;mouseX=mx;mouseY=my;actions.clear();overlays.clear();activeField=null;tooltipText="";forbidden=false;
         paintBackground();paint();
         for(int i=0;i<overlays.size();i++)overlays.get(i).run();
         // Modal/dropdown backdrops also trap keyboard focus, not only mouse clicks.
@@ -47,7 +47,7 @@ public abstract class BridgeScreen extends C_85740840 {
         if(forbidden){int x=mouseX+10,y=mouseY+12;rect(x,y,10,1,RED);rect(x,y+9,10,1,RED);rect(x,y,1,10,RED);rect(x+9,y,1,10,RED);for(int i=0;i<8;i++)rect(x+i+1,y+i+1,1,1,RED);}
         paintTooltip();
     }
-    protected void paintBackground(){ui.roundedRect(0,0,canvasWidth(),canvasHeight(),ThemeManager.local().current().cornerRadius+3,backgroundColor());}
+    protected void paintBackground(){if(UiTheme.vanilla()){VanillaMenu.background(ui,canvasWidth(),canvasHeight());return;}ui.roundedRect(0,0,canvasWidth(),canvasHeight(),ThemeManager.local().current().cornerRadius+3,backgroundColor());}
     protected boolean flatControls(){return false;}
     protected int canvasWidth(){return WIDTH;}
     protected int canvasHeight(){return HEIGHT;}
@@ -169,9 +169,9 @@ public abstract class BridgeScreen extends C_85740840 {
         int baseColor=danger?UiTheme.DANGER:primary?ACCENT:flatControls()?UiTheme.alpha(TEXT,.035):RAISED;
         int color=!enabled?UiTheme.DISABLED:UiTheme.alpha(UiTheme.blend(baseColor,primary?0xFFFFFFFF:TEXT,hoverAmount*(primary?.12:.07)),(baseColor>>>24)/255.0);
         if(enabled&&id.equals(pressedControl)&&System.nanoTime()<pressedUntil)color=danger?UiTheme.alpha(RED,.3):primary?UiTheme.blend(ACCENT,0xFF000000,.2):UiTheme.alpha(TEXT,.12);
-        ui.glassRect(x,y,width,height,flatControls()?10:Math.min(ThemeManager.local().current().cornerRadius,height/2.0),color,flatControls()?0:primary?UiTheme.alpha(0xFFFFFF,.14):BORDER,flatControls()?0:primary?0:.012f);
+        if(UiTheme.vanilla())VanillaMenu.button(ui,x,y,width,height,enabled,hover);else ui.glassRect(x,y,width,height,flatControls()?10:Math.min(ThemeManager.local().current().cornerRadius,height/2.0),color,flatControls()?0:primary?UiTheme.alpha(0xFFFFFF,.14):BORDER,flatControls()?0:primary?0:.012f);
         if(id.equals(keyboardFocus))ui.glassRect(x-2,y-2,width+4,height+4,Math.min(ThemeManager.local().current().cornerRadius+2,(height+4)/2.0),0,UiTheme.alpha(ACCENT,.8),0);
-        int tw=ui.width(title);clipped(title,x+Math.max(8,(width-tw)/2),y+(height-12)/2,width-16,!enabled?UiTheme.DISABLED_TEXT:primary?UiTheme.onAccent(color):danger?RED:TEXT);
+        int tw=ui.width(title);clipped(title,x+Math.max(8,(width-tw)/2),y+(height-12)/2,width-16,!enabled?UiTheme.DISABLED_TEXT:UiTheme.vanilla()?(hover?0xFFFFFFA0:TEXT):primary?UiTheme.onAccent(color):danger?RED:TEXT);
         region(x,y,width,height,()->{focus="";if(enabled)action.run();});Action target=actions.get(actions.size()-1);target.enabled=enabled;target.focusable=true;
         if(hover&&!enabled){forbidden=true;tooltipText=hint.isEmpty()?"Unavailable right now":hint;}else if(hover&&!hint.isEmpty())tooltipText=hint;
     }

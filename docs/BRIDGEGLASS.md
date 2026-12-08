@@ -60,3 +60,5 @@ Search lives in the header next to Theme, Refresh and Close icon buttons (hover 
 ### Shared workspace shell (dev.9)
 
 Replays, Settings, Tools, Replay details and BridgeGlass now extend `BridgeGlassScreen`. They share the same 1120×640 window, 16 px outer radius, opacity calculation, rounded framebuffer-blur mask and header position. Settings/Tools use the replay sidebar treatment rather than solid accent tabs. Only primary actions use solid accent buttons; secondary controls stay translucent. Expanded replay details reserve the bottom action row at y=550, separately from the status text at y=622.
+
+**Vanilla** appearance uses the installed Minecraft font and options-background texture, square surfaces, grey bevelled buttons, blue hover and yellow focused labels. It disables blur while preserving other appearance settings for switching back.

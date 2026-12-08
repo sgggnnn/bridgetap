@@ -54,6 +54,7 @@ public class BridgeSettingsScreen extends BridgeGlassScreen {
         button("Edit overlay layout",264,346,824,32,true,true,()->open(new BridgeLayoutScreen(this)));
         button("Storage & auto-save",264,398,400,32,true,false,()->open(new ReplayStorageScreen(this)));
         button("Failed bridge display",688,398,400,32,true,false,()->open(new FailureDisplayScreen(this)));
+        toggle("Bridge coordinate table in replays",BridgeConfig.showReplayCoordinates,264,450,824,()->BridgeConfig.showReplayCoordinates=!BridgeConfig.showReplayCoordinates);
     }
     private void feature(String title,String description,String icon,int x,int y,Runnable action){
         MenuIcons.paint(ui,icon,x+18,y+16,ACCENT);clipped(description,x+66,y+27,198,MUTED);button(title,x+12,y+88,376,32,true,false,action);
