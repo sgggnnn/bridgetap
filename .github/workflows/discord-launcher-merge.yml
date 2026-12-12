@@ -1,0 +1,43 @@
+name: Announce launcher PR merge on Discord
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: discord-launcher-pr-1
+  cancel-in-progress: false
+jobs:
+  announce:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify merge and announce once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISCORD_UPDATE_WEBHOOK: ${{ secrets.DISCORD_UPDATE_WEBHOOK }}
+        shell: python
+        run: |
+          import json, os, urllib.request
+          def github(path):
+              req = urllib.request.Request('https://api.github.com/' + path, headers={'Authorization': 'Bearer ' + os.environ['GH_TOKEN'], 'Accept': 'application/vnd.github+json'})
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  return json.load(r)
+          pr = github('repos/GuangDongPerson/bridgetap-launcher/pulls/1')
+          if not pr.get('merged_at'):
+              raise SystemExit('PR #1 is not merged; no announcement sent')
+          runs = github('repos/sgggnnn/bridgetap/actions/workflows/discord-launcher-merge.yml/runs?status=success&per_page=1')
+          if runs.get('workflow_runs'):
+              print('Already announced; skipping duplicate')
+              raise SystemExit(0)
+          webhook = os.environ['DISCORD_UPDATE_WEBHOOK'].strip()
+          if not webhook.startswith('https://discord.com/api/webhooks/'):
+              raise SystemExit('Discord update webhook is not configured')
+          message = {'allowed_mentions': {'parse': []}, 'embeds': [{'title': 'BridgeTap Launcher: replays and custom islands', 'url': pr['html_url'], 'description': 'The replay and island update has been merged into the original launcher repository!\n\n- Record and play replays with POV, timeline and hotbar controls.\n- Press **B** for the in-game replay and island library.\n- Load custom island overlays with native-island mesh masking and connected glass.\n- Share replays or open them directly in the web player.\n- English UI, placement-based timing and silent automatic saves.\n\nRestart Minecraft before injecting the updated plugin. A merged PR does not necessarily mean a new release is available yet.', 'color': 6541008}]}
+          req = urllib.request.Request(webhook, data=json.dumps(message).encode(), headers={'Content-Type': 'application/json', 'User-Agent': 'BridgeTap-update-announcements/1.0'}, method='POST')
+          try:
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  if r.status not in (200, 204):
+                      raise SystemExit('Discord rejected the announcement')
+          except Exception:
+              raise SystemExit('Discord announcement failed; inspect delivery before retrying') from None
+          print('Discord launcher update announcement sent')
