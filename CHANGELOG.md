@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.1 — Small UI fixes
+
+- Rename the replay sharing buttons to **Share replay**.
+- Preserve the host Minecraft client window title and icon, including integrated installs.
+
 ## [1.10.0](https://github.com/sgggnnn/bridgetap/releases/tag/v1.10.0) - Web replays, comparison and the BridgeTap Launcher
 
 - Web replay player at https://bridgetap.vercel.app/replay with A/B comparison and publish-to-link sharing from the game.
