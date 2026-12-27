@@ -1,5 +1,21 @@
 # bridgetapclient — OneClient integration
 
+## Local TAS3 build
+
+The OneClient TAS3 edition includes local changes beyond the 1.10.1 GitHub tag. To build the counters and jump angle settings on Windows, run the following command at the repository root with Python 3.10+ and Git. Set the path to the OneClient data folder containing `clusters` and `metadata`.
+
+```powershell
+python scripts/build-tas3.py --oneclient 'E:\OneClient'
+```
+
+The script uses the original `local/BridgeTap-1.10.1-TAS3-OneClient.jar` or the matching JAR in the `1.8.9 Fabric` profile. The original JAR stays local and is excluded from Git. Use `--base`, `--profile` or `--java-home` to override the input JAR, profile or JDK. The profile supplies the Minecraft intermediary JAR, LWJGL, OneConfig and Fabric Language Kotlin.
+
+The build checks the TAS3 input checksum and applies `tas3-settings.patch` to temporary copies of the settings, tracker and formatter sources. This preserves turn prediction, label colors, per-technique numbering, section blocks and finish plate detection. The TAS editor, replay controls and resources come from the original JAR. The standard Gradle build uses the GitHub sources alone.
+
+The output is `dist/tas3/BridgeTap-1.11.0-dev.1-OneClient.jar`. The build reads the version from `src/main/resources/fabric.mod.json` and leaves OneClient untouched. When installing manually, keep only one BridgeTap mod JAR active in the profile.
+
+## Launcher integration
+
 bridgetapclient is an unofficial OneClient edition with BridgeTap bundled and enabled by default on Minecraft 1.8.9 Ornithe profiles. The Windows x64 executable is available locally as `dist/bridgetapclient.exe` with BridgeTap 1.10.0-dev.6 embedded.
 
 ## In-game integration
@@ -12,7 +28,9 @@ OneConfig continues to provide native settings and the shared HUD editor. Video 
 
 Fabric and Forge author metadata identify the mod as **sggn**; restart the client after replacing the JAR so OneClient refreshes the author label.
 
-Three independent HUDs are registered in the OneConfig HUD editor: **Bridge coordinates**, **Replay information**, **Replay keystrokes**. Dragging, scale and visibility update the same configuration used by the existing BridgeTap editor. Replay information and recorded keystrokes remain replay-only during normal gameplay; editor previews show all three.
+OneConfig registers four independent overlays. **Bridge coordinates** keeps the original `bridgetap-0` ID. **Replay information** and **Replay keystrokes** retain `bridgetap-1` and `bridgetap-2`. **4B & Speed Tap counters** uses `bridgetap-3`.
+
+Enable both live overlays in **BridgeTap → HUD** and use **Edit HUD** to place each one. The BridgeTap layout editor shares those positions, scales and visibility settings. Counter placement is saved in `counterHudX`, `counterHudY` and `counterHudScale`. Selecting chat output affects only the coordinate overlay.
 
 Requires Minecraft **1.8.9 Ornithe**, OneConfig **1.7.0**, its usual dependencies, and Java **21+** (tested against installed Java 25 libraries). Do not install the Forge JAR in this profile or keep a second BridgeTap JAR enabled.
 
@@ -42,7 +60,7 @@ The local edition has a distinct data directory, IPC endpoint, application ident
 
 ## Validation and remaining checks
 
-The Java mod regression suite and real menu preview suite passed. Contract tests check all three HUD wrappers against the actual installed OneConfig API (positions, scale, visibility, provider IDs, bounds and resize policy). The optional settings adapter compiles against that API. The build script also extracts compile-only dependencies from the installed Fabric Language Kotlin JAR (automatically found beside OneConfig, or supplied through `-KotlinJar`).
+The Java mod regression suite and real menu preview suite passed. Contract tests check all four HUD wrappers against the actual installed OneConfig API (positions, scale, visibility, provider IDs, bounds and resize policy). The optional settings adapter compiles against that API. The build script also extracts compile-only dependencies from the installed Fabric Language Kotlin JAR (automatically found beside OneConfig, or supplied through `-KotlinJar`).
 
 The full Windows launcher compiles successfully. Remaining: test native OneConfig registration, menu transitions and HUD dragging in a running Minecraft client. Windows application-control policy blocks this unsigned executable on the local PC, so no claim of local startup or in-game visual verification is made.
 
@@ -50,7 +68,7 @@ Upstream: https://github.com/Polyfrost/OneLauncher and https://github.com/Polyfr
 
 ## OneClient HUD style controls (dev.9)
 
-Open **Edit HUD**, select **Bridge coordinates**, **Replay information** or **Replay keystrokes**, then use **Style** for uniform text color, background color/opacity and normal/full text shadow with a custom shadow color. The renderers and editor previews use the same saved RGB/ARGB values. The font-family/weight/case controls offered by OneClient are not implemented by BridgeTap's legacy renderer.
+Open **Edit HUD**, select **Bridge coordinates**, **4B & Speed Tap counters**, **Replay information** or **Replay keystrokes**, then use **Style** for uniform text color, background color/opacity and normal/full text shadow with a custom shadow color. The renderers and editor previews use the same saved RGB/ARGB values. The font-family/weight/case controls offered by OneClient are not implemented by BridgeTap's legacy renderer.
 
 The HUD's **Settings** tab adds native color pickers for individual coordinate components (labels, coordinates, deltas, ticks, gain labels, header, background, border, Velo, positive/negative X-Z delta and jump angle). The replay keystrokes expose separate released/pressed text and background colors plus the active accent. Each HUD has a **Reset this overlay's style** action. Selecting an individual coordinate color restores component coloring if a uniform Style text color was previously applied.
 

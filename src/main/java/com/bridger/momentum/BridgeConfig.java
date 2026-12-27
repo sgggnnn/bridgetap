@@ -9,11 +9,15 @@ public class BridgeConfig {
     private static final File CONFIG_FILE = new File("config/bridgetap.properties");
 
     public static boolean enabled = true;
+    public static boolean showJumpCounters = true;
+    public static boolean showCounterLabels = true;
     public static boolean modEnabled = true;
     public static boolean hideOnF3 = true;
     public static int hudX = 10;
     public static int hudY = 10;
     public static double hudScale = 1.0;
+    public static int counterHudX = 300, counterHudY = 10;
+    public static double counterHudScale = 1.0;
     public static int replayHudX=-1,replayHudY=-1,inputHudX=10,inputHudY=10;
     public static double replayHudScale=1.0,inputHudScale=1.0;
     public static String preferredAxis = "AUTO"; // AUTO, Z, or X
@@ -28,6 +32,8 @@ public class BridgeConfig {
     public static boolean detailedReplayInfo = false;
     public static boolean showBridgeVelocity = false;
     public static boolean showJumpAngle = false;
+    public static boolean jumpAnglePreviousTick = false;
+    public static boolean showYawLabel = true;
     /** Off by default: shared replays keep the player identity and the run's saved details. */
     public static boolean anonymizeSharedReplays = false;
     public static boolean showBothAxes = false;
@@ -52,6 +58,14 @@ public class BridgeConfig {
 
     public static boolean shouldShowHud(boolean debugOpen) { return enabled && !(hideOnF3 && debugOpen); }
 
+    public static boolean shouldShowCounters(boolean debugOpen) {
+        return showJumpCounters && !(hideOnF3 && debugOpen);
+    }
+
+    public static int defaultCounterX() {
+        return hudY >= 46 || hudX >= 116 ? 10 : 300;
+    }
+
     public static void load() {
         if (!CONFIG_FILE.exists()) {
             save();
@@ -67,6 +81,11 @@ public class BridgeConfig {
             hudY = Integer.parseInt(props.getProperty("hudY", "10"));
             hudScale = Double.parseDouble(props.getProperty("hudScale", "1.0"));
             if (hudScale < 0.5 || hudScale > 2.0) hudScale = 1.0;
+            showJumpCounters = Boolean.parseBoolean(props.getProperty("showJumpCounters", "true"));
+            showCounterLabels = Boolean.parseBoolean(props.getProperty("showCounterLabels", "true"));
+            counterHudX = Integer.parseInt(props.getProperty("counterHudX", String.valueOf(defaultCounterX())));
+            counterHudY = Integer.parseInt(props.getProperty("counterHudY", "10"));
+            counterHudScale = validScale(props.getProperty("counterHudScale", String.valueOf(hudScale)));
             replayHudX=Integer.parseInt(props.getProperty("replayHudX","-1"));replayHudY=Integer.parseInt(props.getProperty("replayHudY","-1"));
             inputHudX=Integer.parseInt(props.getProperty("inputHudX","10"));inputHudY=Integer.parseInt(props.getProperty("inputHudY","10"));
             replayHudScale=validScale(props.getProperty("replayHudScale","1.0"));inputHudScale=validScale(props.getProperty("inputHudScale","1.0"));
@@ -80,6 +99,8 @@ public class BridgeConfig {
             if(!java.util.Arrays.asList("ALL","HIDE","FAIL_TAPS_ONLY").contains(failedDisplay))failedDisplay="ALL";
             showBridgeVelocity = Boolean.parseBoolean(props.getProperty("showBridgeVelocity", "false"));
             showJumpAngle = Boolean.parseBoolean(props.getProperty("showJumpAngle", "false"));
+            jumpAnglePreviousTick = Boolean.parseBoolean(props.getProperty("jumpAnglePreviousTick", "false"));
+            showYawLabel = Boolean.parseBoolean(props.getProperty("showYawLabel", "true"));
             anonymizeSharedReplays = Boolean.parseBoolean(props.getProperty("anonymizeSharedReplays", "false"));
             showBothAxes = Boolean.parseBoolean(props.getProperty("showBothAxes", "false"));
             showReplayInfo = Boolean.parseBoolean(props.getProperty("showReplayInfo", "true"));
@@ -124,6 +145,11 @@ public class BridgeConfig {
             try (FileWriter writer = new FileWriter(CONFIG_FILE)) {
                 Properties props = new Properties();
                 props.setProperty("enabled", String.valueOf(enabled));
+                props.setProperty("showJumpCounters", String.valueOf(showJumpCounters));
+                props.setProperty("showCounterLabels", String.valueOf(showCounterLabels));
+                props.setProperty("counterHudX", String.valueOf(counterHudX));
+                props.setProperty("counterHudY", String.valueOf(counterHudY));
+                props.setProperty("counterHudScale", String.valueOf(counterHudScale));
                 props.setProperty("modEnabled", String.valueOf(modEnabled));
                 props.setProperty("hideOnF3", String.valueOf(hideOnF3));
                 props.setProperty("hudX", String.valueOf(hudX));
@@ -142,6 +168,8 @@ public class BridgeConfig {
                 props.setProperty("failedDisplay", failedDisplay);
                 props.setProperty("showBridgeVelocity",String.valueOf(showBridgeVelocity));
                 props.setProperty("showJumpAngle",String.valueOf(showJumpAngle));
+                props.setProperty("jumpAnglePreviousTick", String.valueOf(jumpAnglePreviousTick));
+                props.setProperty("showYawLabel", String.valueOf(showYawLabel));
                 props.setProperty("anonymizeSharedReplays",String.valueOf(anonymizeSharedReplays));
                 props.setProperty("showBothAxes",String.valueOf(showBothAxes));
                 props.setProperty("showReplayInfo", String.valueOf(showReplayInfo));

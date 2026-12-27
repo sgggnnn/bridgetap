@@ -63,7 +63,8 @@ jobs:
         run: python3 scripts/resolve-modrinth.py
 
       - name: Publish Forge edition
-        if: inputs.edition != 'oneclient'
+        # A OneClient-only preview has no Forge artifact. Keep stable releases and explicit Forge retries strict.
+        if: inputs.edition != 'oneclient' && (steps.release.outputs.type != 'beta' || inputs.edition == 'forge' || hashFiles('dist/*-Forge-1.8.9.jar') != '')
         uses: Kira-NT/mc-publish@c23376546a97f5ba7984e94445da359459b14419 # v3.3.2
         with:
           modrinth-id: ${{ steps.modrinth.outputs.project }}

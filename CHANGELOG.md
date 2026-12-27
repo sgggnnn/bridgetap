@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.11.0-dev.1](https://github.com/sgggnnn/bridgetap/releases/tag/v1.11.0-dev.1) - Jump counters and angle timing
+
+- Move and resize the 4B and Speed Tap counters independently of the coordinates in OneConfig. Both overlays can stay visible together.
+- Count opening and chained 4B flats, Tap Speeds and Hold Speeds. Turn off counter labels for two numbers only.
+- Record yaw at takeoff or one client tick earlier, independently of the coordinate offset. Hide the Yaw label to show just the angle in degrees.
+
 ## 1.10.1 — Small UI fixes
 
 - Rename the replay sharing buttons to **Share replay**.

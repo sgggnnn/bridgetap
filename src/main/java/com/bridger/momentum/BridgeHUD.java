@@ -11,14 +11,34 @@ import net.minecraft.unmapped.C_43718703;
 import java.util.List;
 import java.util.Locale;
 import org.lwjgl.opengl.GL11;
-import java.util.Arrays;
 
 public class BridgeHUD {
     private static long hudEpoch,preparedEpoch=-1;
     private static C_23014920 preparedFont;
     private static HudFrame preparedHud;
-    private static final class HudFrame{final String header;final List<String> lines;final int width,height,lineHeight;HudFrame(String header,List<String> lines,int width,int height,int lineHeight){this.header=header;this.lines=lines;this.width=width;this.height=height;this.lineHeight=lineHeight;}}
-    private static HudFrame cachedHud(C_23014920 fr){if(preparedEpoch!=hudEpoch||preparedFont!=fr){preparedHud=prepareHud(fr);preparedEpoch=hudEpoch;preparedFont=fr;}return preparedHud;}
+    private static final class HudFrame {
+        final String header;
+        final List<String> lines;
+        final int width, height, lineHeight;
+        final JumpCounterOverlay counters;
+
+        HudFrame(String header, List<String> lines, int width, int height, int lineHeight, JumpCounterOverlay counters) {
+            this.header = header;
+            this.lines = lines;
+            this.width = width;
+            this.height = height;
+            this.lineHeight = lineHeight;
+            this.counters = counters;
+        }
+    }
+    private static HudFrame cachedHud(C_23014920 fr){
+        if(preparedEpoch!=hudEpoch||preparedFont!=fr){
+            preparedHud=prepareHud(fr);
+            preparedEpoch=hudEpoch;
+            preparedFont=fr;
+        }
+        return preparedHud;
+    }
     private static HudFrame prepareHud(C_23014920 fr){
         if(BridgeTracker.awaitingPlacement())return null;
         List<JumpEntry> entries = BridgeTracker.getEntries();
@@ -26,11 +46,18 @@ public class BridgeHUD {
             return null;
         }
 
+        BridgeTracker.RunStatus status = BridgeTracker.getStatus();
+        boolean failed = status == BridgeTracker.RunStatus.FAILED;
+        // Both overlays use the same confirmed snapshot, even when coordinates go to chat.
+        JumpCounterOverlay counters = BridgeConfig.showJumpCounters && FailureDisplay.header(failed)
+                ? JumpCounterOverlay.from(entries) : null;
+        if (!BridgeConfig.enabled || BridgeConfig.chatOutput)
+            return counters == null ? null : new HudFrame("", java.util.Collections.emptyList(), 0, 0, 0, counters);
+
         // Header string based on status
         double time = BridgeTracker.getCurrentBridgeTime();
         int jumpCount = BridgeTracker.getJumpCount();
         String axis = BridgeTracker.getCurrentAxis();
-        BridgeTracker.RunStatus status = BridgeTracker.getStatus();
         String displayMode = BridgeConfig.displayMode;
 
         String header;
@@ -47,11 +74,11 @@ public class BridgeHUD {
             header = String.format(Locale.US, "\u00a7eBridging %.2fs %d jumps, axis: %s", time, jumpCount, axis);
         }
 
-        boolean failed=status==BridgeTracker.RunStatus.FAILED;
-        if(BridgeConfig.chatOutput||!FailureDisplay.header(failed))header="";
+        if(!FailureDisplay.header(failed))header="";
         List<String> displayLines = new java.util.ArrayList<>();
-        if (!BridgeConfig.chatOutput&&(!displayMode.equals("TIME")||FailureDisplay.onlyTaps(failed))) displayLines.addAll(EntryFormatter.runLines(entries,failed,true));
-        if (header.isEmpty() && displayLines.isEmpty()) return null;
+        if (!displayMode.equals("TIME")||FailureDisplay.onlyTaps(failed)) displayLines.addAll(EntryFormatter.runLines(entries,failed,true));
+        if (header.isEmpty() && displayLines.isEmpty())
+            return counters == null ? null : new HudFrame(header, displayLines, 0, 0, 0, counters);
 
         // Calculate box dimensions
         int maxWidth = header.isEmpty() ? 0 : fr.m_09235706(header);
@@ -68,7 +95,7 @@ public class BridgeHUD {
 
         if(!header.isEmpty())header=OverlayStyle.styled(0,OverlayStyle.color(7)+HudText.unformatted(header));
         for(int i=0;i<displayLines.size();i++)displayLines.set(i,OverlayStyle.styled(0,displayLines.get(i)));
-        return new HudFrame(header,displayLines,totalWidth,totalHeight,lineHeight);
+        return new HudFrame(header,displayLines,totalWidth,totalHeight,lineHeight,counters);
     }
 
     private static C_23708450 settingsKey;
@@ -130,16 +157,26 @@ public class BridgeHUD {
         if (ReplaySession.active()) { ReplaySession.renderHud(); return; }
         if (mc == null || mc.f_28396371 == null || mc.f_26407825 == null) return;
         LiveInputOverlay.render(mc);
-        if (BridgeConfig.chatOutput) return;
-        if (!BridgeConfig.shouldShowHud(mc.f_58088711 != null && mc.f_58088711.f_63869242)) return;
+        boolean debug = mc.f_58088711 != null && mc.f_58088711.f_63869242;
+        boolean coordinates = BridgeConfig.shouldShowHud(debug) && !BridgeConfig.chatOutput;
+        boolean counters = BridgeConfig.shouldShowCounters(debug);
+        if (!coordinates && !counters) return;
 
         C_23014920 fr = mc.f_21497584;
         if (fr == null) return;
 
         HudFrame frame=cachedHud(fr);if(frame==null)return;
+        C_43718703 window = new C_43718703(mc);
+        if (coordinates && frame.width > 0) drawCoordinates(fr, frame, window);
+        if (counters && frame.counters != null) {
+            UiCanvas canvas = new MinecraftUiCanvas(fr, HudLayout.COUNTERS);
+            frame.counters.render(canvas, window.m_39119333(), window.m_16103615());
+        }
+    }
+
+    private static void drawCoordinates(C_23014920 fr, HudFrame frame, C_43718703 window) {
         String header=frame.header;List<String> displayLines=frame.lines;int totalWidth=frame.width,totalHeight=frame.height,lineHeight=frame.lineHeight,padding=4;
 
-        C_43718703 window = new C_43718703(mc);
         float scale = (float)Math.min(BridgeConfig.hudScale,Math.min((window.m_39119333()-8.0)/totalWidth,(window.m_16103615()-8.0)/totalHeight));
         int x = OverlayPlacement.clamp(BridgeConfig.hudX,(int)Math.ceil(totalWidth*scale),window.m_39119333());
         int y = OverlayPlacement.clamp(BridgeConfig.hudY,(int)Math.ceil(totalHeight*scale),window.m_16103615());
@@ -176,7 +213,7 @@ public class BridgeHUD {
         }
 
         C_37925375.m_23590488(); // GlStateManager.disableBlend()
-    GL11.glPopMatrix();
+        GL11.glPopMatrix();
     }
 
 }

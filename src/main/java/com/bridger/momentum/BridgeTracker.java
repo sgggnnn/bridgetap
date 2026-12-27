@@ -40,9 +40,18 @@ public class BridgeTracker {
 
     private static int startTick = 0;
     private static int currentTick = 0;
+    private static final JumpAngle jumpAngle = new JumpAngle();
     private static final JumpVelocity jumpVelocity=new JumpVelocity();private static Object velocityWorld;private static JumpVelocity.Sample preJumpVelocity;
     public static JumpVelocity.Sample preJumpVelocity(){return preJumpVelocity;}
-    public static void onTickEnd(Minecraft mc){if(!BridgeConfig.modEnabled||ReplaySession.active()||mc==null||mc.f_26407825==null||mc.f_28396371==null){jumpVelocity.clear();preJumpVelocity=null;velocityWorld=null;return;}
+    public static void onTickEnd(Minecraft mc) {
+        if (!BridgeConfig.modEnabled || ReplaySession.active() || mc == null || mc.f_26407825 == null || mc.f_28396371 == null) {
+            jumpAngle.clear();
+            jumpVelocity.clear();
+            preJumpVelocity = null;
+            velocityWorld = null;
+            return;
+        }
+        jumpAngle.record(currentTick, mc.f_26407825, mc.f_28396371, mc.f_28396371.f_80130373);
         if(velocityWorld!=mc.f_26407825){jumpVelocity.clear();preJumpVelocity=null;velocityWorld=mc.f_26407825;}
         if(hasPositionSnapshot(currentTick)){int i=Math.floorMod(currentTick,POSITION_HISTORY_SIZE);jumpVelocity.record(currentTick,positionHistoryX[i],positionHistoryY[i],positionHistoryZ[i]);}
     }
@@ -168,6 +177,7 @@ public class BridgeTracker {
         ReplayRecorder.reset();
         PlacementEvidence.reset();
         FailAimCapture.reset();
+        jumpAngle.clear();
         jumpVelocity.clear();preJumpVelocity=null;velocityWorld=null;
         status = RunStatus.IDLE;
         isBridging = false;
@@ -511,7 +521,9 @@ public class BridgeTracker {
         int inputIndex = Math.floorMod(jumpTick, POSITION_HISTORY_SIZE);
         jumpInputHistory[inputIndex] = settings == null ? null : JumpSignals.gain(settings.f_15607202.m_70603120(), settings.f_20678369.m_70603120(), settings.f_25268871.m_70603120(), settings.f_46759128.m_70603120());
         jumpInputTicks[inputIndex] = jumpTick;
-        jumpYawHistory[inputIndex] = entity.f_80130373;
+        // Freeze the selected yaw now, even when the coordinate sample is delayed.
+        jumpYawHistory[inputIndex] = jumpAngle.atJump(jumpTick, mc.f_26407825, entity,
+                entity.f_80130373, BridgeConfig.jumpAnglePreviousTick);
         jumpInputValid[inputIndex] = true;
         int sampleTick = jumpTick + BridgeConfig.tickOffset;
         double jumpFlatTime = mc.f_26407825 == null ? flatDuration : ScoreboardHelper.readScoreboardTime(mc.f_26407825.m_63054104());

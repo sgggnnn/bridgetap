@@ -53,7 +53,9 @@ public final class EntryFormatter {
   return color.apply(10)+"/"+(Double.isNaN(entry.getPreJumpZ())?"n/a":JumpVelocity.decimalZ(entry.getPreJumpZ()).substring(1));
  }
  private static String angle(JumpEntry entry,java.util.function.IntFunction<String> color){
-  return BridgeConfig.showJumpAngle&&Double.isFinite(entry.getJumpYaw())?" "+color.apply(13)+String.format(Locale.US,"[Yaw: %.1f\u00b0]",entry.getJumpYaw()):"";
+  if(!BridgeConfig.showJumpAngle||!Double.isFinite(entry.getJumpYaw()))return "";
+  String format=BridgeConfig.showYawLabel?"[Yaw: %.1f\u00b0]":"%.1f\u00b0";
+  return " "+color.apply(13)+String.format(Locale.US,format,entry.getJumpYaw());
  }
  public static int labelPart(JumpEntry entry){
   String label=entry.getLabel().toLowerCase(Locale.ROOT);

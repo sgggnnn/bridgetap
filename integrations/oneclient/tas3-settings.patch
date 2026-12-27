@@ -1,0 +1,236 @@
+--- a/BridgeConfig.java
++++ b/BridgeConfig.java
+@@ -46,9 +46,13 @@
+     public static String replayMinTime="", replayMaxTime="";
+     public static final String[] COLOR_NAMES = {"Labels", "Coordinates", "Positive delta", "Negative delta", "Ticks", "Gain", "No Gain", "Header", "Background", "Border", "Velo", "Axis delta positive", "Axis delta negative", "Jump angle", "Zero jump delta", "1.0 Flat", "1.05 Flat", "1.1 Flat", "1.15 Flat", "1.2 Flat", "4b Flat", "Other flats", "Tap Speed", "4b Tap Speed", "Hold Speed", "4b Hold Speed", "5b Late", "6b Late", "Turn", "Fail Tap / Fail 4b", "Head hitter", "Plates", "Other jumps"};
+-    public static final String[] colors = {"b", "e", "a", "c", "7", "a", "e", "b", "0", "7", "7", "a", "c", "7", "e", "b", "b", "b", "b", "b", "b", "b", "b", "b", "b", "b", "b", "b", "b", "b", "b", "b", "b"};
+-    public static String color(int part) { return "\u00a7" + colors[part]; }
++    public static final int FIRST_LABEL_PART = 15;
++    public static final String[] colors = {"b", "e", "a", "c", "7", "a", "e", "b", "0", "7", "7", "a", "c", "7", "e",
++        null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null};
++    public static boolean followsLabels(int part) { return part >= FIRST_LABEL_PART && colors[part] == null; }
++    public static String colorCode(int part) { return followsLabels(part) ? colors[0] : colors[part]; }
++    public static String color(int part) { return "\u00a7" + colorCode(part); }
+     public static int rgb(int part) {
+         int[] palette={0x000000,0x0000AA,0x00AA00,0x00AAAA,0xAA0000,0xAA00AA,0xFFAA00,0xAAAAAA,0x555555,0x5555FF,0x55FF55,0x55FFFF,0xFF5555,0xFF55FF,0xFFFF55,0xFFFFFF};
+-        return palette[Integer.parseInt(colors[part],16)];
++        return palette[Integer.parseInt(colorCode(part),16)];
+     }
+     public static String displayMode = "ALL"; // ALL, COORDS, COORDS_ONLY, TICKS, or TIME
+@@ -56,4 +60,5 @@
+     public static int plateTickOffset = 0;
+     public static int turnTicks = 15;
++    public static boolean projectTurn;
+ 
+     public static boolean shouldShowHud(boolean debugOpen) { return enabled && !(hideOnF3 && debugOpen); }
+@@ -121,6 +126,8 @@
+             replayMaxTime=props.getProperty("replayMaxTime", "");
+             for(int i=0;i<colors.length;i++){
+-                String value=props.getProperty("color."+i,colors[i]).toLowerCase(java.util.Locale.US);
+-                if(value.matches("[0-9a-f]"))colors[i]=value;
++                String value=props.getProperty("color."+i,"").toLowerCase(java.util.Locale.US);
++                boolean technique = i >= FIRST_LABEL_PART;
++                if (technique && (value.isEmpty() || ("b".equals(value) && !props.containsKey("labelColorsFollow")))) colors[i] = null;
++                else if(value.matches("[0-9a-f]"))colors[i]=value;
+             }
+             displayMode = props.getProperty("displayMode", "ALL").toUpperCase(java.util.Locale.US);
+@@ -130,4 +137,5 @@
+             tickOffset = parseOffset(props.getProperty("tickOffset", "0"), 0);
+             plateTickOffset = parseOffset(props.getProperty("plateTickOffset", "0"), 0);
++            projectTurn = Boolean.parseBoolean(props.getProperty("projectTurn", "false"));
+             turnTicks = Integer.parseInt(props.getProperty("turnTicks", "15"));
+             if (turnTicks != 12 && turnTicks != 15) turnTicks = 15;
+@@ -189,8 +197,10 @@
+                 props.setProperty("replayMinTime",replayMinTime);
+                 props.setProperty("replayMaxTime",replayMaxTime);
+-                for(int i=0;i<colors.length;i++)props.setProperty("color."+i,colors[i]);
++                for(int i=0;i<colors.length;i++)if(colors[i]!=null)props.setProperty("color."+i,colors[i]);
++                props.setProperty("labelColorsFollow", "true");
+                 props.setProperty("displayMode", displayMode);
+                 props.setProperty("tickOffset", String.valueOf(tickOffset));
+                 props.setProperty("plateTickOffset", String.valueOf(plateTickOffset));
++                props.setProperty("projectTurn", String.valueOf(projectTurn));
+                 props.setProperty("turnTicks", String.valueOf(turnTicks));
+                 props.store(writer, "BridgeTap Configuration");
+--- a/BridgeSettingsScreen.java
++++ b/BridgeSettingsScreen.java
+@@ -49,4 +49,5 @@
+         toggle("Jump angle 1 tick earlier",BridgeConfig.jumpAnglePreviousTick,264,434,824,()->BridgeConfig.jumpAnglePreviousTick=!BridgeConfig.jumpAnglePreviousTick);
+         toggle("Show Yaw label",BridgeConfig.showYawLabel,264,470,824,()->BridgeConfig.showYawLabel=!BridgeConfig.showYawLabel);
++        toggle("Predict turn at 15t from 12t (overrides detection)",BridgeConfig.projectTurn,264,506,635,()->BridgeConfig.projectTurn=!BridgeConfig.projectTurn);
+         button("Reset offsets",934,507,154,22,true,false,()->{BridgeConfig.tickOffset=BridgeConfig.plateTickOffset=0;BridgeConfig.save();});
+     }
+@@ -70,4 +71,5 @@
+         feature("Custom sky overlays","Create from your packs","sky",264,300,()->open(new SkyOverlayScreen(this)));
+         feature("Overlay colors","Fine-tune every indicator","layout",688,300,()->open(new BridgeColorsScreen(this)));
++        feature("Section blocks","A block per technique","blocks",264,452,()->open(new SectionBlocksScreen(this)));
+     }
+     private void tools(){
+--- a/OneClientConfig.java
++++ b/OneClientConfig.java
+@@ -32,9 +32,10 @@
+     @org.polyfrost.oneconfig.api.config.v1.annotations.Number(title="Plate offset",min=-20,max=20,category="Detection") public int plateTickOffset=BridgeConfig.plateTickOffset;
+     @org.polyfrost.oneconfig.api.config.v1.annotations.Number(title="Turn detection",min=1,max=60,category="Detection") public int turnTicks=BridgeConfig.turnTicks;
++    @Switch(title="Predict turn at 15t from 12t (overrides detection)",category="Detection") public boolean projectTurn=BridgeConfig.projectTurn;
+     private static final String[] SYNC_FIELDS={
+         "modEnabled","coordinatesVisible","showJumpCounters","showCounterLabels","showBridgeVelocity","showJumpAngle",
+         "jumpAnglePreviousTick","showYawLabel","showBothAxes",
+         "showReplayInfo","showReplayCoordinates","detailedReplayInfo","showReplayInputs","showLiveInputs",
+-        "backgroundEnabled","textShadow","chatOutput","hideOnF3","showGainType","tickOffset","plateTickOffset","turnTicks"
++        "backgroundEnabled","textShadow","chatOutput","hideOnF3","showGainType","tickOffset","plateTickOffset","turnTicks","projectTurn"
+     };
+     public OneClientConfig(){super("bridgetap-oneconfig.json","assets/bridgetap/icon.png","BridgeTap",Category.UTILITY);initialize(false);}
+--- a/BridgeTracker.java
++++ b/BridgeTracker.java
+@@ -177,4 +177,5 @@
+         ReplayRecorder.reset();
+         PlacementEvidence.reset();
++        SectionBlocks.startRun();
+         FailAimCapture.reset();
+         jumpAngle.clear();
+@@ -306,4 +307,5 @@
+         historyCaptured = false;
+         PlacementEvidence.reset();
++        SectionBlocks.startRun();
+         FailAimCapture.reset();
+         entries.clear();
+@@ -399,15 +401,32 @@
+         if (jumpCount > 0 && !turnRecorded && !platesRecorded) {
+             int ticksSinceLastJump = currentTick - lastJumpTick;
+-            if (ticksSinceLastJump == BridgeConfig.turnTicks) {
++            boolean project = BridgeConfig.projectTurn;
++            if (ticksSinceLastJump == (project ? 12 : BridgeConfig.turnTicks)) {
++                double x = player.f_78826675, z = player.f_97691941;
++                if (project) {
++                    if (hasPositionSnapshot(currentTick - 1) && hasPositionSnapshot(currentTick - 2)) {
++                        int prev = Math.floorMod(currentTick - 1, POSITION_HISTORY_SIZE);
++                        int older = Math.floorMod(currentTick - 2, POSITION_HISTORY_SIZE);
++                        double dx = x - positionHistoryX[prev], dz = z - positionHistoryZ[prev];
++                        double speed = Math.hypot(dx, dz);
++                        double prior = Math.hypot(positionHistoryX[prev] - positionHistoryX[older],
++                                                  positionHistoryZ[prev] - positionHistoryZ[older]);
++                        x = TurnCoordinates.project(x, dx, speed, prior);
++                        z = TurnCoordinates.project(z, dz, speed, prior);
++                    } else project = false;
++                }
+                 turnRecorded = true;
+-                double turnCoord = currentCoord;
+-                double turnDecimal = TurnCoordinates.decimal(turnCoord, ticksSinceLastJump);
++                double turnCoord = currentAxis.equals("X") ? x : z;
++                int turnTick = project ? 15 : ticksSinceLastJump;
++                double turnDecimal = TurnCoordinates.decimal(turnCoord, turnTick);
+                 double delta = turnDecimal - lastJumpDecimal;
+                 if (delta < -0.5) delta += 1.0;
+                 else if (delta > 0.5) delta -= 1.0;
+ 
+-                JumpEntry turnEntry = new JumpEntry("Turn", turnCoord, turnDecimal, delta, ticksSinceLastJump, JumpEntry.EntryType.TURN);
+-                turnEntry.setHorizontalCoordinates(player.f_78826675,player.f_97691941);
++                JumpEntry turnEntry = new JumpEntry("Turn", turnCoord, turnDecimal, delta, turnTick, JumpEntry.EntryType.TURN);
++                if (project) turnEntry.markProjectedTurn();
++                turnEntry.setHorizontalCoordinates(x, z);
+                 entries.add(turnEntry);
++                PlacementAppearance.sectionChanged(SectionBlocks.finish(lastJumpTick + 1));
+             }
+         }
+@@ -422,4 +441,5 @@
+                 isBridging = false;
+                 status = RunStatus.SUCCESS;
++                if (!entries.isEmpty()) PlacementAppearance.sectionChanged(SectionBlocks.finish(lastJumpTick + 1));
+                 restartCooldown.finish(currentTick);
+ 
+@@ -540,5 +560,5 @@
+ 
+     private static void bridgetap$undoFalseTurn() {
+-        if (turnRecorded && BridgeConfig.turnTicks == 12 && currentTick - lastJumpTick == 12
++        if (turnRecorded && (BridgeConfig.projectTurn || BridgeConfig.turnTicks == 12) && currentTick - lastJumpTick == 12
+                 && !entries.isEmpty() && entries.get(entries.size() - 1).getType() == JumpEntry.EntryType.TURN) {
+             entries.remove(entries.size() - 1);
+@@ -583,4 +603,5 @@
+             flatEntry.setHorizontalCoordinates(sampledX,sampledZ);
+             entries.add(flatEntry);
++            PlacementAppearance.sectionChanged(SectionBlocks.jump(startTick, jumpTick, SectionBlocks.of(flatEntry)));
+ 
+             lastJumpTick = jumpTick;
+@@ -603,9 +624,9 @@
+                 label = "Jump #" + jumpCount;
+             } else if (ticksElapsed == 12) {
+-                label = "4b Flat #" + jumpCount;
++                label = "4b Flat";
+             } else if (ticksElapsed == 9) {
+-                label = "Tap Speed #" + jumpCount;
++                label = "Tap Speed";
+             } else if (ticksElapsed == 10) {
+-                label = "Hold Speed #" + jumpCount;
++                label = "Hold Speed";
+             } else {
+                 label = (blocks >= 4 ? "4b Jump #" : "Jump #") + jumpCount;
+@@ -620,5 +641,6 @@
+             if (late != null) label = late;
+             String speedTelly=BridgeDetection.speedTellyLabel(ticksElapsed,lastLaunchX,lastLaunchY,lastLaunchZ,sampledX,sampledY,sampledZ,currentAxis.equals("X"),!turnRecorded&&PlacementEvidence.qualifies(lastJumpTick+1,jumpTick,lastJumpCoord,currentCoord,currentAxis.equals("X"),3));
+-            if(speedTelly!=null)label=speedTelly+" #"+jumpCount;
++            if(speedTelly!=null)label=speedTelly;
++            label = BridgeDetection.numbered(label, entries);
+             JumpEntry tapEntry = new JumpEntry(label, currentCoord, decimal, delta, ticksElapsed, JumpEntry.EntryType.TAP);
+             tapEntry.setPreJumpZ(jumpVelocity.beforeJump(jumpTick));
+@@ -626,4 +648,5 @@
+             tapEntry.setHorizontalCoordinates(sampledX,sampledZ);
+             entries.add(tapEntry);
++            PlacementAppearance.sectionChanged(SectionBlocks.jump(lastJumpTick + 1, jumpTick, SectionBlocks.of(tapEntry)));
+             if (hasJumpInput(jumpTick)) tapEntry.setGainType(jumpInputHistory[Math.floorMod(jumpTick, POSITION_HISTORY_SIZE)]);
+ 
+@@ -641,28 +664,5 @@
+     public static boolean isPlayerOnFinishPlate(Minecraft mc) {
+         if (mc == null || mc.f_28396371 == null || mc.f_26407825 == null) return false;
+-        C_57778754 p = mc.f_28396371;
+-        C_82690114 box = p.m_41837471();
+-        if (box == null) return false;
+-        int minX = (int) Math.floor(box.f_87518512);
+-        int maxX = (int) Math.floor(box.f_89130367);
+-        int minY = (int) Math.floor(box.f_80314167 - 0.25);
+-        int maxY = (int) Math.floor(box.f_98553650);
+-        int minZ = (int) Math.floor(box.f_85940458);
+-        int maxZ = (int) Math.floor(box.f_24562106);
+-
+-        for (int bx = minX; bx <= maxX; bx++) {
+-            for (int by = minY; by <= maxY; by++) {
+-                for (int bz = minZ; bz <= maxZ; bz++) {
+-                    if (box.f_89130367 <= bx + 0.125 || box.f_87518512 >= bx + 0.875
+-                            || box.f_98553650 <= by || box.f_80314167 >= by + 0.25
+-                            || box.f_24562106 <= bz + 0.125 || box.f_85940458 >= bz + 0.875) continue;
+-                    C_32594356 pos = new C_32594356(bx, by, bz);
+-                    C_81592558 block = mc.f_26407825.m_77852500(pos).m_41958956();
+-                    if (block != null) { int id=C_81592558.m_63461719(block); if(id==147||id==148)return true; }
+-                }
+-            }
+-        }
+-
+-        return false;
++        return FinishPlate.touches(mc.f_26407825, mc.f_28396371.m_41837471());
+     }
+ 
+--- a/EntryFormatter.java
++++ b/EntryFormatter.java
+@@ -61,7 +61,7 @@
+   String label=entry.getLabel().toLowerCase(Locale.ROOT);
+   switch(entry.getType()){
+-   case FLAT:if(label.startsWith("1.05 "))return 16;if(label.startsWith("1.0 "))return 15;if(label.startsWith("1.1 "))return 17;if(label.startsWith("1.15 "))return 18;if(label.startsWith("1.2 "))return 19;if(label.startsWith("4b "))return 20;return 21;
++   case FLAT:if(!label.contains("flat"))return 32;if(label.startsWith("1.05 "))return 16;if(label.startsWith("1.0 "))return 15;if(label.startsWith("1.1 "))return 17;if(label.startsWith("1.15 "))return 18;if(label.startsWith("1.2 "))return 19;if(label.startsWith("4b "))return 20;return 21;
+    case FAIL_TAP:return 29;case TURN:return 28;case HEAD_HITTER:return 30;case PLATES:case PLATES_MINUS_1:return 31;
+-   case TAP:if(label.contains("5b late"))return 26;if(label.contains("6b late"))return 27;if(label.contains("4b tap"))return 23;if(label.contains("4b hold"))return 25;if(label.contains("hold"))return 24;if(label.contains("tap"))return 22;return 32;
++   case TAP:if(label.contains("5b late"))return 26;if(label.contains("6b late"))return 27;if(label.startsWith("4b flat"))return 20;if(label.contains("4b tap"))return 23;if(label.contains("4b hold"))return 25;if(label.contains("hold"))return 24;if(label.contains("tap"))return 22;return 32;
+    default:return 0;
+   }
+@@ -76,5 +76,5 @@
+   else if("TICKS".equals(mode)){
+    if(plate)return "";
+-   line=color.apply(0)+"\u00bb "+color.apply(labelPart(entry))+entry.getLabel()+" "+color.apply(4)+"("+entry.getTicksElapsed()+"t)";
++   line=color.apply(0)+"\u00bb "+color.apply(labelPart(entry))+entry.getLabel()+" "+color.apply(4)+"("+entry.tickLabel()+")";
+   }else{
+    line=color.apply(0)+"\u00bb "+color.apply(labelPart(entry))+entry.getLabel()+": "+coords;
+@@ -83,5 +83,5 @@
+     boolean zero=Double.isFinite(d)&&Math.round(Math.abs(d)*1000)==0;
+     String delta=Double.isNaN(d)?"+.n/a":String.format(Locale.US,"%s.%03d",d>=0||zero?"+":"-",(int)Math.round(Math.abs(d)*1000));
+-    line+=" "+color.apply(zero?14:d<0?3:2)+delta+" "+color.apply(4)+"("+entry.getTicksElapsed()+"t)";
++    line+=" "+color.apply(zero?14:d<0?3:2)+delta+" "+color.apply(4)+"("+entry.tickLabel()+")";
+    }
+   }

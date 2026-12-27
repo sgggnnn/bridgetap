@@ -10,7 +10,11 @@ def payload(release):
         raise ValueError('Unexpected release URL')
     body=release.get('body','').strip() or 'See the release notes for additions and fixes.'
     if len(body)>3800: body=body[:3750]+'\n\n[Full changelog]('+url+')'
-    return {'allowed_mentions':{'parse':[]},'embeds':[{'title':'BridgeTap '+tag+' is available','url':url,'description':body,'color':0x63CED0,'footer':{'text':'Minecraft 1.8.9 • Forge / OneClient'}}]}
+    assets = [asset['name'] for asset in release.get('assets', [])]
+    editions = [name for name, suffix in [('Forge', '-Forge-1.8.9.jar'), ('OneClient', '-OneClient.jar')]
+                if any(asset.endswith(suffix) for asset in assets)]
+    footer = 'Minecraft 1.8.9' + (' • ' + ' / '.join(editions) if editions else '')
+    return {'allowed_mentions':{'parse':[]},'embeds':[{'title':'BridgeTap '+tag+' is available','url':url,'description':body,'color':0x63CED0,'footer':{'text':footer}}]}
 
 def main():
     release=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text(encoding='utf-8'))['release']

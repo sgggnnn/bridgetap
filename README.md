@@ -4,6 +4,24 @@ A **Minecraft 1.8.9** client mod for analyzing your bridges: jump coordinates, r
 
 [Download the latest version](https://github.com/sgggnnn/bridgetap/releases/latest) · [All releases](https://github.com/sgggnnn/bridgetap/releases) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/sgggnnn/bridgetap/issues) · [Discord: updates and support](https://discord.gg/7gYxewvgjD)
 
+### 4B and Speed Tap counters
+
+In **OneConfig → BridgeTap → HUD**, turn on **Bridge coordinates** and **4B & Speed Tap counters** to see both during a run. In **Edit HUD**, drag or resize each overlay independently. You can also use **BridgeTap Settings → HUD & layout**. Hiding coordinates or sending them to chat leaves the counters visible.
+
+- **4B** counts opening and chained 4b flats.
+- **Speed Tap** counts tap speeds and hold speeds, including both 4b speed variants. Each jump increments at most one row.
+
+Turn off **Show counter labels** in the HUD settings to display just the two numbers. The upper number counts 4B and the lower number counts Speed Tap. The overlay becomes narrower and keeps its position and scale.
+
+The totals reset on each attempt. Failed taps, turns, late openings and plates are excluded. Saved runs and replays retain the full details. See [the local TAS3 build instructions](integrations/oneclient/README.md#local-tas3-build) to reproduce the OneClient JAR.
+
+### Jump angle
+
+Enable **Jump viewing angle (yaw)** in **OneConfig → BridgeTap → HUD** or **BridgeTap Settings → Detection**.
+
+- **Jump angle 1 tick earlier** is off by default. Turn it on to use the yaw at the end of the previous client tick. If that tick is missing, the angle is omitted. The coordinate offset and the timing of the jump stay unchanged.
+- **Show Yaw label** is on by default. Turn it off to display `45.0°` instead of `[Yaw: 45.0°]` in the coordinate overlay and chat.
+
 **1.6.0** promotes the tested dev.11 build to the final release. It adds island scenery and one-click presets, MP4 clips with Windows output audio, a replay file manager, protected saves, block appearance customization and Focus mode. See the [islands and clips guide](docs/ISLANDS-AND-CLIPS.md) for controls and limitations.
 
 **1.7.0** adds OneClient HUD integration and RGB colors, per-speed Velo Z decimals with a dedicated color, per-server/shareable island presets, replay MP4 export, fail analysis and McPlay mode folders. Native clip tools are now a separate optional download. See the [1.7.0 release notes](docs/releases/v1.7.0.md).

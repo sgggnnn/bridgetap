@@ -20,19 +20,22 @@ public class BridgeSettingsScreen extends BridgeGlassScreen {
         windowStatus("Saved automatically / Esc: back");
     }
     private void hud(){
-        toggle("HUD enabled",BridgeConfig.enabled,264,146,824,()->BridgeConfig.enabled=!BridgeConfig.enabled);
+        toggle("Bridge coordinates",BridgeConfig.enabled,264,146,824,()->BridgeConfig.enabled=!BridgeConfig.enabled);
         toggle("Hide while F3 is open",BridgeConfig.hideOnF3,264,182,824,()->BridgeConfig.hideOnF3=!BridgeConfig.hideOnF3);
         button("Edit HUD layout",264,222,824,32,true,true,()->open(new BridgeLayoutScreen(this)));
-        stepper("Scale",String.format(Locale.US,"%.1fx",BridgeConfig.hudScale),264,270,824,
+        stepper("Coordinate scale",String.format(Locale.US,"%.1fx",BridgeConfig.hudScale),264,270,824,
             ()->BridgeConfig.hudScale=Math.max(.5,Math.round((BridgeConfig.hudScale-.1)*10)/10.0),
             ()->BridgeConfig.hudScale=Math.min(2,Math.round((BridgeConfig.hudScale+.1)*10)/10.0));
-        toggle("Text shadow",BridgeConfig.textShadow,264,306,824,()->BridgeConfig.textShadow=!BridgeConfig.textShadow);
-        toggle("Background",BridgeConfig.backgroundEnabled,264,342,824,()->BridgeConfig.backgroundEnabled=!BridgeConfig.backgroundEnabled);
+        toggle("Coordinate text shadow",BridgeConfig.textShadow,264,306,824,()->BridgeConfig.textShadow=!BridgeConfig.textShadow);
+        toggle("Coordinate background",BridgeConfig.backgroundEnabled,264,342,824,()->BridgeConfig.backgroundEnabled=!BridgeConfig.backgroundEnabled);
         String[] modes={"ALL","COORDS","COORDS_ONLY","LAST_TURN","TICKS","TIME"};
         String[] labels={"All statistics","Coordinates with labels","Coordinates only","Last + Turn coordinates","Ticks only","Run time only"};
         int index=Math.max(0,java.util.Arrays.asList(modes).indexOf(BridgeConfig.displayMode));
-        label("Display mode",264,392);dropdown("display",labels[index],labels,index,740,384,348,i->{BridgeConfig.displayMode=modes[i];BridgeConfig.save();});
-        button("Customize overlay colors",264,422,824,26,true,false,()->open(new BridgeColorsScreen(this)));
+        toggle("4B & Speed Tap counters",BridgeConfig.showJumpCounters,264,380,824,()->BridgeConfig.showJumpCounters=!BridgeConfig.showJumpCounters);
+        toggle("Show counter labels",BridgeConfig.showCounterLabels,264,416,824,()->BridgeConfig.showCounterLabels=!BridgeConfig.showCounterLabels);
+        label("Coordinate display mode",264,462);
+        dropdown("display",labels[index],labels,index,740,454,348,i->{BridgeConfig.displayMode=modes[i];BridgeConfig.save();});
+        button("Customize overlay colors",264,494,824,26,true,false,()->open(new BridgeColorsScreen(this)));
     }
     private void detection(){
         stepper("Jump offset",BridgeConfig.tickOffset+" ticks",264,146,824,()->BridgeConfig.tickOffset=Math.max(-40,BridgeConfig.tickOffset-1),()->BridgeConfig.tickOffset=Math.min(40,BridgeConfig.tickOffset+1));
@@ -43,7 +46,9 @@ public class BridgeSettingsScreen extends BridgeGlassScreen {
         toggle("Pre-jump coordinate (jump -1t)",BridgeConfig.showBridgeVelocity,264,326,824,()->BridgeConfig.showBridgeVelocity=!BridgeConfig.showBridgeVelocity);
         toggle("Both axes + X-Z difference",BridgeConfig.showBothAxes,264,362,824,()->BridgeConfig.showBothAxes=!BridgeConfig.showBothAxes);
         toggle("Jump viewing angle (yaw)",BridgeConfig.showJumpAngle,264,398,824,()->BridgeConfig.showJumpAngle=!BridgeConfig.showJumpAngle);
-        button("Reset offsets",934,431,154,22,true,false,()->{BridgeConfig.tickOffset=BridgeConfig.plateTickOffset=0;BridgeConfig.save();});
+        toggle("Jump angle 1 tick earlier",BridgeConfig.jumpAnglePreviousTick,264,434,824,()->BridgeConfig.jumpAnglePreviousTick=!BridgeConfig.jumpAnglePreviousTick);
+        toggle("Show Yaw label",BridgeConfig.showYawLabel,264,470,824,()->BridgeConfig.showYawLabel=!BridgeConfig.showYawLabel);
+        button("Reset offsets",934,507,154,22,true,false,()->{BridgeConfig.tickOffset=BridgeConfig.plateTickOffset=0;BridgeConfig.save();});
     }
     private void replay(){
         label("Replay information",264,156);
