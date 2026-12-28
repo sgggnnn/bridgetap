@@ -36,6 +36,10 @@ public class BridgeSettingsScreen extends BridgeGlassScreen {
         label("Coordinate display mode",264,462);
         dropdown("display",labels[index],labels,index,740,454,348,i->{BridgeConfig.displayMode=modes[i];BridgeConfig.save();});
         button("Customize overlay colors",264,494,824,26,true,false,()->open(new BridgeColorsScreen(this)));
+        toggle("Auto-scroll coordinate labels",BridgeConfig.scrollLabels,264,530,824,()->BridgeConfig.scrollLabels=!BridgeConfig.scrollLabels);
+        stepper("Labels shown before scrolling",String.valueOf(BridgeConfig.maxLabels),264,566,824,
+            ()->BridgeConfig.maxLabels=Math.max(1,BridgeConfig.maxLabels-1),
+            ()->BridgeConfig.maxLabels=Math.min(BridgeConfig.MAX_LABELS_LIMIT,BridgeConfig.maxLabels+1));
     }
     private void detection(){
         stepper("Jump offset",BridgeConfig.tickOffset+" ticks",264,146,824,()->BridgeConfig.tickOffset=Math.max(-40,BridgeConfig.tickOffset-1),()->BridgeConfig.tickOffset=Math.min(40,BridgeConfig.tickOffset+1));
@@ -54,12 +58,13 @@ public class BridgeSettingsScreen extends BridgeGlassScreen {
         label("Replay information",264,156);
         dropdown("replay-info",!BridgeConfig.showReplayInfo?"Hidden":BridgeConfig.detailedReplayInfo?"Detailed":"Compact",new String[]{"Compact","Detailed","Hidden"},!BridgeConfig.showReplayInfo?2:BridgeConfig.detailedReplayInfo?1:0,740,148,348,i->{BridgeConfig.showReplayInfo=i!=2;BridgeConfig.detailedReplayInfo=i==1;BridgeConfig.save();});
         toggle("Keystrokes in replays",BridgeConfig.showReplayInputs,264,200,824,()->BridgeConfig.showReplayInputs=!BridgeConfig.showReplayInputs);
-        toggle("Keystrokes outside replays",BridgeConfig.showLiveInputs,264,242,824,()->BridgeConfig.showLiveInputs=!BridgeConfig.showLiveInputs);
-        label("Coordinates output",264,298);dropdown("output",BridgeConfig.chatOutput?"Chat at end of run":"Overlay",new String[]{"Overlay","Chat at end of run"},BridgeConfig.chatOutput?1:0,740,290,348,i->{BridgeConfig.chatOutput=i==1;BridgeConfig.save();});
-        button("Edit overlay layout",264,346,824,32,true,true,()->open(new BridgeLayoutScreen(this)));
-        button("Storage & auto-save",264,398,400,32,true,false,()->open(new ReplayStorageScreen(this)));
-        button("Failed bridge display",688,398,400,32,true,false,()->open(new FailureDisplayScreen(this)));
-        toggle("Bridge coordinate table in replays",BridgeConfig.showReplayCoordinates,264,450,824,()->BridgeConfig.showReplayCoordinates=!BridgeConfig.showReplayCoordinates);
+        toggle("Show Space for 1 tick per press (replays)",BridgeConfig.replayJumpPressOnly,264,242,824,()->BridgeConfig.replayJumpPressOnly=!BridgeConfig.replayJumpPressOnly);
+        toggle("Keystrokes outside replays",BridgeConfig.showLiveInputs,264,284,824,()->BridgeConfig.showLiveInputs=!BridgeConfig.showLiveInputs);
+        label("Coordinates output",264,340);dropdown("output",BridgeConfig.chatOutput?"Chat at end of run":"Overlay",new String[]{"Overlay","Chat at end of run"},BridgeConfig.chatOutput?1:0,740,332,348,i->{BridgeConfig.chatOutput=i==1;BridgeConfig.save();});
+        button("Edit overlay layout",264,388,824,32,true,true,()->open(new BridgeLayoutScreen(this)));
+        button("Storage & auto-save",264,440,400,32,true,false,()->open(new ReplayStorageScreen(this)));
+        button("Failed bridge display",688,440,400,32,true,false,()->open(new FailureDisplayScreen(this)));
+        toggle("Bridge coordinate table in replays",BridgeConfig.showReplayCoordinates,264,492,824,()->BridgeConfig.showReplayCoordinates=!BridgeConfig.showReplayCoordinates);
     }
     private void feature(String title,String description,String icon,int x,int y,Runnable action){
         MenuIcons.paint(ui,icon,x+18,y+16,ACCENT);clipped(description,x+66,y+27,198,MUTED);button(title,x+12,y+88,376,32,true,false,action);

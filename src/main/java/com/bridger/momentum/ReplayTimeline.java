@@ -3,6 +3,7 @@ import java.util.*;
 
 /** Pure playback state: seeking reconstructs the environment as well as the actor. */
 public final class ReplayTimeline {
+ private static final int JUMP=1<<4;
  private final ReplayData data;
  private final int endTick;
  private double tick,speed=1;
@@ -47,13 +48,38 @@ public final class ReplayTimeline {
  public int skip(int direction){int step=playing?20:1;seek((playing?tick:Math.floor(tick))+(direction<0?-step:step));return step;}
  public static int eventFrameTick(ReplayData data,int tick){return data.formatVersion<5&&data.placementTags?Math.max(0,tick-1):tick;}
  public static int eventTick(ReplayData data,ReplayData.Block block){return block.placed?eventFrameTick(data,block.tick):block.tick;}
- private ReplayData.TickStats stats(int i){boolean legacy=data.formatVersion<5&&data.placementTags;ReplayData.TickStats stats=data.frames.get(Math.min(i+(legacy?1:0),data.frames.size()-1)).stats;return legacy&&i+1>=data.frames.size()&&stats!=null?stats.withoutEdges():stats;}
- /** Keystrokes use the recorded tick, including the existing legacy phase repair. */
- public ReplayData.TickStats inputs(){return sample().stats;}
+ private ReplayData.TickStats stats(int i){
+  int index=i+(data.formatVersion<5&&data.placementTags?1:0);
+  int last=data.frames.size()-1;
+  ReplayData.TickStats stats=data.frames.get(Math.min(index,last)).stats;
+  // Hold the final key state without replaying the last press, release or click.
+  return index>last&&stats!=null?stats.withoutEdges():stats;
+ }
+ /** Read the displayed tick. stats() already corrects the phase of older recordings. */
+ public ReplayData.TickStats inputs(){
+  int index=(int)tick;
+  ReplayData.TickStats keys=stats(index);
+  if(!BridgeConfig.replayJumpPressOnly||keys==null)return keys;
+
+  // Suppress key repeats, but keep a release and new press within one tick.
+  int pressed=keys.pressed;
+  if(index>0&&(pressed&JUMP)!=0&&(keys.released&JUMP)==0){
+   ReplayData.TickStats previous=stats(index-1);
+   if(previous!=null&&(previous.held&JUMP)!=0)pressed&=~JUMP;
+  }
+  int held=keys.held&~JUMP;
+  if(held==keys.held&&pressed==keys.pressed)return keys;
+  return new ReplayData.TickStats(held,pressed,keys.released,keys.leftClicks,keys.rightClicks,keys.middleClicks,
+      keys.leftCps,keys.rightCps,keys.middleCps,keys.vx,keys.vy,keys.vz);
+ }
  public ReplayData.Frame sample(){int i=Math.min((int)tick,data.frames.size()-1);ReplayData.Frame frame=data.frames.get(i);return data.formatVersion<5&&data.placementTags?frame.withStats(stats(i)):frame;}
  public ReplayData.Frame pose(){
-  int i=Math.min((int)tick,data.frames.size()-1);ReplayData.Frame a=data.frames.get(i),b=data.frames.get(Math.min(i+1,data.frames.size()-1));double t=Math.min(1,tick-i);
-  return new ReplayData.Frame(lerp(a.x,b.x,t),lerp(a.y,b.y,t),lerp(a.z,b.z,t),angle(a.yaw,b.yaw,t),(float)lerp(a.pitch,b.pitch,t),angle(a.headYaw,b.headYaw,t),angle(a.bodyYaw,b.bodyYaw,t),a.sneaking,a.onGround,(float)lerp(a.swing,b.swing< a.swing?b.swing+1:b.swing,t)%1,(float)lerp(a.walkSpeed,b.walkSpeed,t),(float)lerp(a.walkProgress,b.walkProgress,t),a.itemId,a.itemDamage,stats(i));
+  return interpolate(data.frames,tick,stats(Math.min((int)tick,data.frames.size()-1)));
+ }
+ // The TAS editor also interpolates its own frame list with this method.
+ static ReplayData.Frame interpolate(List<ReplayData.Frame> frames,double tick,ReplayData.TickStats stats){
+  int i=Math.min((int)tick,frames.size()-1);ReplayData.Frame a=frames.get(i),b=frames.get(Math.min(i+1,frames.size()-1));double t=Math.min(1,tick-i);
+  return new ReplayData.Frame(lerp(a.x,b.x,t),lerp(a.y,b.y,t),lerp(a.z,b.z,t),angle(a.yaw,b.yaw,t),(float)lerp(a.pitch,b.pitch,t),angle(a.headYaw,b.headYaw,t),angle(a.bodyYaw,b.bodyYaw,t),a.sneaking,a.onGround,(float)lerp(a.swing,b.swing< a.swing?b.swing+1:b.swing,t)%1,(float)lerp(a.walkSpeed,b.walkSpeed,t),(float)lerp(a.walkProgress,b.walkProgress,t),a.itemId,a.itemDamage,stats);
  }
  private static double lerp(double a,double b,double t){return a+(b-a)*t;}
  private static float angle(float a,float b,double t){double d=(b-a)%360;if(d>180)d-=360;if(d< -180)d+=360;return (float)(a+d*t);}

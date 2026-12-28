@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory=$true)][string]$OneConfigJar,
     [string]$KotlinJar='',
     [string]$Python='python',
-    [string]$Output='dist/BridgeTap-1.11.0-dev.1-OneClient.jar'
+    [string]$Output='dist/BridgeTap-1.11.0-dev.2-OneClient.jar'
 )
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot

@@ -13,6 +13,8 @@ public final class OneClientConfig extends Config {
     @Switch(title="Bridge coordinates",category="HUD") public boolean coordinatesVisible=BridgeConfig.enabled;
     @Switch(title="4B & Speed Tap counters",category="HUD") public boolean showJumpCounters=BridgeConfig.showJumpCounters;
     @Switch(title="Show counter labels",category="HUD") public boolean showCounterLabels=BridgeConfig.showCounterLabels;
+    @Switch(title="Auto-scroll coordinate labels",category="HUD") public boolean scrollLabels=BridgeConfig.scrollLabels;
+    @org.polyfrost.oneconfig.api.config.v1.annotations.Number(title="Labels shown before scrolling",min=1,max=BridgeConfig.MAX_LABELS_LIMIT,category="HUD") public int maxLabels=BridgeConfig.maxLabels;
     @Switch(title="Velo Z decimals (jump -1t)",category="HUD") public boolean showBridgeVelocity=BridgeConfig.showBridgeVelocity;
     @Switch(title="Both axes + X-Z difference",category="HUD") public boolean showBothAxes=BridgeConfig.showBothAxes;
     @Switch(title="Jump viewing angle (yaw)",category="HUD") public boolean showJumpAngle=BridgeConfig.showJumpAngle;
@@ -23,6 +25,7 @@ public final class OneClientConfig extends Config {
     @Switch(title="Detailed replay information",category="HUD") public boolean detailedReplayInfo=BridgeConfig.detailedReplayInfo;
     @Switch(title="Keystrokes outside replays",category="HUD") public boolean showLiveInputs=BridgeConfig.showLiveInputs;
     @Switch(title="Replay keystrokes",category="HUD") public boolean showReplayInputs=BridgeConfig.showReplayInputs;
+    @Switch(title="Show Space for 1 tick per press (replays)",category="HUD") public boolean replayJumpPressOnly=BridgeConfig.replayJumpPressOnly;
     @Switch(title="Coordinate background",category="HUD") public boolean backgroundEnabled=BridgeConfig.backgroundEnabled;
     @Switch(title="Coordinate text shadow",category="HUD") public boolean textShadow=BridgeConfig.textShadow;
     @Switch(title="Coordinates in chat",category="HUD") public boolean chatOutput=BridgeConfig.chatOutput;
@@ -32,9 +35,9 @@ public final class OneClientConfig extends Config {
     @org.polyfrost.oneconfig.api.config.v1.annotations.Number(title="Plate offset",min=-20,max=20,category="Detection") public int plateTickOffset=BridgeConfig.plateTickOffset;
     @org.polyfrost.oneconfig.api.config.v1.annotations.Number(title="Turn detection",min=1,max=60,category="Detection") public int turnTicks=BridgeConfig.turnTicks;
     private static final String[] SYNC_FIELDS={
-        "modEnabled","coordinatesVisible","showJumpCounters","showCounterLabels","showBridgeVelocity","showJumpAngle",
+        "modEnabled","coordinatesVisible","showJumpCounters","showCounterLabels","scrollLabels","maxLabels","showBridgeVelocity","showJumpAngle",
         "jumpAnglePreviousTick","showYawLabel","showBothAxes",
-        "showReplayInfo","showReplayCoordinates","detailedReplayInfo","showReplayInputs","showLiveInputs",
+        "showReplayInfo","showReplayCoordinates","detailedReplayInfo","showReplayInputs","replayJumpPressOnly","showLiveInputs",
         "backgroundEnabled","textShadow","chatOutput","hideOnF3","showGainType","tickOffset","plateTickOffset","turnTicks"
     };
     public OneClientConfig(){super("bridgetap-oneconfig.json","assets/bridgetap/icon.png","BridgeTap",Category.UTILITY);initialize(false);}

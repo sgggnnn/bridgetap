@@ -15,6 +15,19 @@ Turn off **Show counter labels** in the HUD settings to display just the two num
 
 The totals reset on each attempt. Failed taps, turns, late openings and plates are excluded. Saved runs and replays retain the full details. See [the local TAS3 build instructions](integrations/oneclient/README.md#local-tas3-build) to reproduce the OneClient JAR.
 
+### Scrolling labels
+
+The live coordinate overlay shows the latest 10 labels by default. When it is full, each new label removes the oldest one and moves the others up. In **OneConfig → BridgeTap → HUD** or **BridgeTap Settings → HUD & layout**:
+
+- **Auto-scroll coordinate labels** turns scrolling on or off. When off, every label of the run stays visible.
+- **Labels shown before scrolling** sets the limit, from 1 to 50.
+
+Turns, fails and plates count as labels. The header stays in place. Counters, chat output, saved runs and replays keep the full run.
+
+### Replay keystrokes
+
+In **OneConfig → BridgeTap → HUD** or **BridgeTap Settings → Replay**, enable **Show Space for 1 tick per press (replays)** to highlight Space for one tick when the jump key is pressed. A held key stays dark until the next press. This option is off by default and also applies to replay video exports. Live keystrokes are unaffected.
+
 ### Jump angle
 
 Enable **Jump viewing angle (yaw)** in **OneConfig → BridgeTap → HUD** or **BridgeTap Settings → Detection**.

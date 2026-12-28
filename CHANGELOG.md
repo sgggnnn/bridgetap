@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.11.0-dev.2](https://github.com/sgggnnn/bridgetap/releases/tag/v1.11.0-dev.2) - Scrolling labels and replay Space key
+
+- Keep the latest 10 labels in the live coordinate overlay. Each new label removes the oldest one. Change the limit from 1 to 50, or turn scrolling off to show every label. Counters, chat output, saved runs and replays keep the full run.
+- Add an optional one-tick flash for each press of the jump key in replays, video exports and the web player. Holding the key keeps it dark after the first tick. Live keystrokes and other keys keep their usual behavior.
+- Show replay keys and mouse clicks on their recorded tick.
+
 ## [1.11.0-dev.1](https://github.com/sgggnnn/bridgetap/releases/tag/v1.11.0-dev.1) - Jump counters and angle timing
 
 - Move and resize the 4B and Speed Tap counters independently of the coordinates in OneConfig. Both overlays can stay visible together.

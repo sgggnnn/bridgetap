@@ -1,5 +1,21 @@
 const MiB = 1024 ** 2;
 
+// Match ReplayTimeline.inputs() for the key overlay only. Recorded telemetry stays on its own tick.
+export function replayKeyMask({frames, legacyPhase}, tick, jumpPressOnly = false) {
+  const current = Math.floor(tick);
+  const index = current + (legacyPhase ? 1 : 0);
+  const inputs = frames[Math.min(index, frames.length - 1)].inputs;
+  if (!inputs) return null;
+  const [held, pressed, released] = inputs;
+  const mask = held | (index < frames.length ? pressed : 0);
+  if (!jumpPressOnly) return mask;
+  const jump = 1 << 4;
+  const previous = current > 0 ? frames[index - 1]?.inputs : null;
+  const repeat = (previous?.[0] & jump) && !(released & jump);
+  const tap = index < frames.length && (pressed & jump) && !repeat;
+  return (mask & ~jump) | (tap ? jump : 0);
+}
+
 async function inflate(bytes, format, limit) {
   const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream(format)).getReader();
   const output = new Uint8Array(limit);

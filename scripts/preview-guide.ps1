@@ -1,7 +1,7 @@
 param(
  [string]$JavaHome=$env:JAVA_HOME,
  [string]$RuntimeJavaHome=$JavaHome,
- [string]$Jar='build/libs/BridgeTap-1.11.0-dev.1-OneClient.jar',
+ [string]$Jar='build/libs/BridgeTap-1.11.0-dev.2-OneClient.jar',
  [Parameter(Mandatory=$true)][string]$Minecraft
 )
 $ErrorActionPreference='Stop'

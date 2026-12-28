@@ -16,13 +16,18 @@ public final class OneClientToggleRegression {
    throw new AssertionError("Missing native counter labels switch");
   java.lang.reflect.Field sync=OneClientConfig.class.getDeclaredField("SYNC_FIELDS");
   sync.setAccessible(true);
-  for(String name:new String[]{"jumpAnglePreviousTick","showYawLabel"}){
-   java.lang.reflect.Field angle=OneClientConfig.class.getField(name);
-   Switch option=angle.getAnnotation(Switch.class);
-   if(angle.getType()!=boolean.class||option==null||!"HUD".equals(option.category())||
+  for(String name:new String[]{"jumpAnglePreviousTick","showYawLabel","replayJumpPressOnly","scrollLabels"}){
+   java.lang.reflect.Field hudField=OneClientConfig.class.getField(name);
+   Switch option=hudField.getAnnotation(Switch.class);
+   if(hudField.getType()!=boolean.class||option==null||!"HUD".equals(option.category())||
       !java.util.Arrays.asList((String[])sync.get(null)).contains(name))
-    throw new AssertionError("Missing native jump angle switch or callback: "+name);
+    throw new AssertionError("Missing native HUD switch or callback: "+name);
   }
-  System.out.println("PASS: native OneConfig switches for the mod, counters, labels and jump angles");
+  java.lang.reflect.Field limit=OneClientConfig.class.getField("maxLabels");
+  org.polyfrost.oneconfig.api.config.v1.annotations.Number range=limit.getAnnotation(org.polyfrost.oneconfig.api.config.v1.annotations.Number.class);
+  if(limit.getType()!=int.class||range==null||!"HUD".equals(range.category())||range.min()!=1||range.max()!=50||
+     !java.util.Arrays.asList((String[])sync.get(null)).contains("maxLabels"))
+   throw new AssertionError("Missing native label limit or callback");
+  System.out.println("PASS: native OneConfig switches for the mod, counters, label scrolling, jump angles and replay Space presses");
  }
 }

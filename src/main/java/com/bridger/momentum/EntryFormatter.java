@@ -8,8 +8,14 @@ public final class EntryFormatter {
  public static java.util.List<String> hudLines(java.util.List<JumpEntry> entries){return lines(entries,OverlayStyle::color);}
  public static java.util.List<String> runLines(java.util.List<JumpEntry> entries,boolean failed,boolean hud){
   java.util.List<JumpEntry> visible=FailureDisplay.entries(entries,failed);java.util.function.IntFunction<String> color=hud?OverlayStyle::color:BridgeConfig::color;
-  if(!FailureDisplay.onlyTaps(failed))return lines(visible,color);
-  java.util.List<String> result=new java.util.ArrayList<>();for(JumpEntry entry:visible){String line=format(entry,color);if(!line.isEmpty())result.add(line);}return result;
+  if(!FailureDisplay.onlyTaps(failed)){java.util.List<String> all=lines(visible,color);return hud?scroll(all):all;}
+  java.util.List<String> result=new java.util.ArrayList<>();for(JumpEntry entry:visible){String line=format(entry,color);if(!line.isEmpty())result.add(line);}return hud?scroll(result):result;
+ }
+ /** Keep the newest rows. Last + Turn is already a fixed two-row summary. */
+ private static java.util.List<String> scroll(java.util.List<String> rows){
+  int extra=rows.size()-Math.max(1,BridgeConfig.maxLabels);
+  if(!BridgeConfig.scrollLabels||extra<=0||"LAST_TURN".equals(BridgeConfig.displayMode))return rows;
+  return new java.util.ArrayList<>(rows.subList(extra,rows.size()));
  }
  private static java.util.List<String> lines(java.util.List<JumpEntry> entries,java.util.function.IntFunction<String> color){
   java.util.List<String> result=new java.util.ArrayList<>();

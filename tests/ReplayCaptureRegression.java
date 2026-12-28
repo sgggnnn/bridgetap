@@ -22,6 +22,9 @@ public final class ReplayCaptureRegression {
   ReplayData legacy=ReplayData.read(path);ReplayTimeline old=new ReplayTimeline(legacy);old.seek(1.999);check(old.blocks().isEmpty(),"Legacy placement appeared too early");old.seek(2);check(old.blocks().size()==1&&old.sample().stats.rightClicks==1,"Legacy v4 placements/inputs are still one tick late");
   old.seek(3);check(old.sample().stats.rightClicks==0,"Legacy final pose duplicated the last click");
   check(ReplayFailureAnalysis.analyze("FAILED","Z",legacy).stream().anyMatch(f->f.text.equals("Last confirmed block placement.")&&f.tick==2),"Legacy analysis seeks a late placement tick");
+  old.seek(1.999);check(old.inputs().rightClicks==0&&old.blocks().isEmpty(),"Legacy HUD click appeared before the block");
+  old.seek(2);check(old.inputs().rightClicks==1&&old.blocks().size()==1,"Legacy click and placement must share a tick");
+  old.seek(3);check(old.inputs().rightClicks==0,"Legacy HUD click repeated");
   check(legacy.blocks.get(0).tick==3,"Playback correction modified the source recording");path=path.resolveSibling("shared.btr");legacy.write(path);ReplayData shared=ReplayData.read(path);check(shared.formatVersion==4&&shared.blocks.get(0).tick==3,"Sharing lost legacy timing provenance");
   capture.clear();capture.start(500);capture.boundary(500,frame(10,0));check(capture.eventTick(500)==0&&capture.frames().size()==1,"New runs inherited the previous timing origin");
   System.out.println("PASS: preserved starting pose, exact 2-tick placement/input synchronization, legacy v4 playback repair and provenance-safe sharing");

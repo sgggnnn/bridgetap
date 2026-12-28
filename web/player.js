@@ -3,6 +3,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {PointerLockControls} from 'three/addons/controls/PointerLockControls.js';
 
 import {createBlockScene} from './block-scene.js';
+import {replayKeyMask} from './replay.js';
 import {createSkin} from './replay-skin.js';
 import {createBridgeOverlay} from './bridge-summary.js';
 import {renderJumpComparison} from './jump-comparison.js';
@@ -82,6 +83,8 @@ export function createPlayer(recording) {
   const refPosition = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   const seek = byId('seek'), play = byId('play'), mode = byId('camera');
   let last = frames.length - 1, reference = null, turn = 0, refresh = true;
+  const jumpPressOnly = byId('jump-press-only');
+  jumpPressOnly.onchange = () => { refresh = true; };
   seek.max = last;
   mode.value = 'free';
   let tick = 0, playing = false, previousTime = performance.now(), animation;
@@ -327,10 +330,9 @@ export function createPlayer(recording) {
         .filter((_, bit) => ((sample.inputs?.[0] ?? 0) | (sample.inputs?.[1] ?? 0)) & (1 << bit));
       byId('telemetry').textContent = 'Tick ' + index + ' · ' + coordsA.textContent +
         (velocity ? ' · Velocity ' + velocity + ' · ' + (active.join(' ') || 'No inputs') : '');
-      renderKeys('a', sample);
+      renderKeys('a', replayKeyMask(recording, index, jumpPressOnly.checked));
       if (reference) {
-        const sampleB = reference.frames[Math.min(index + Number(reference.legacyPhase), reference.frames.length - 1)];
-        renderKeys('b', sampleB);
+        renderKeys('b', replayKeyMask(reference, index, jumpPressOnly.checked));
         updateTag(refGhost, reference, index);
         const frameB = reference.frames[Math.min(index, reference.frames.length - 1)];
         coordsB.textContent = coords(frameB);
@@ -403,10 +405,9 @@ export function createPlayer(recording) {
     model.tag.style.left = (tagPosition.x + 1) * 50 + '%';
     model.tag.style.top = (1 - tagPosition.y) * 50 + '%';
   }
-  function renderKeys(id, frame) {
+  function renderKeys(id, mask) {
     const root = byId('keys-' + id);
-    const mask = (frame.inputs?.[0] ?? 0) | (frame.inputs?.[1] ?? 0);
-    root.querySelector('.key-missing').hidden = Boolean(frame.inputs);
+    root.querySelector('.key-missing').hidden = mask != null;
     root.querySelectorAll('[data-bit]').forEach(key => {
       key.classList.toggle('pressed', Boolean(mask & (1 << Number(key.dataset.bit))));
     });

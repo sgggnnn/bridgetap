@@ -1,4 +1,4 @@
-"""Rebuild the HUD and jump tracking against the local TAS3 edition."""
+"""Rebuild the HUD, jump tracking and playback timeline against the local TAS3 edition."""
 import argparse
 import hashlib
 import json
@@ -15,7 +15,7 @@ PACKAGE = Path("com/bridger/momentum")
 BASE = "BridgeTap-1.10.1-TAS3-OneClient.jar"
 SHA256 = "375936ef47ed2ff682302cd06b1656448d01aeac53d1041d7e9228097ac6f57f"
 SOURCES = ("BridgeConfig", "BridgeSettingsScreen", "BridgeHUD", "BridgeLayoutScreen",
-           "BridgeTracker", "JumpAngle", "EntryFormatter",
+           "BridgeTracker", "JumpAngle", "EntryFormatter", "ReplayTimeline",
            "JumpCounterOverlay", "OneClientIntegration", "HudLayout", "OverlayStyle")
 
 

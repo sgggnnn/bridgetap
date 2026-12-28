@@ -11,6 +11,10 @@ public class BridgeConfig {
     public static boolean enabled = true;
     public static boolean showJumpCounters = true;
     public static boolean showCounterLabels = true;
+    /** Live overlay only: once full, the oldest row leaves as a new one arrives. */
+    public static boolean scrollLabels = true;
+    public static final int DEFAULT_MAX_LABELS = 10, MAX_LABELS_LIMIT = 50;
+    public static int maxLabels = DEFAULT_MAX_LABELS;
     public static boolean modEnabled = true;
     public static boolean hideOnF3 = true;
     public static int hudX = 10;
@@ -38,6 +42,7 @@ public class BridgeConfig {
     public static boolean anonymizeSharedReplays = false;
     public static boolean showBothAxes = false;
     public static boolean showReplayInputs = true;
+    public static boolean replayJumpPressOnly = false;
     public static boolean showLiveInputs = false;
     public static boolean useNoGayLabel = false;
     public static String replaySort="NEWEST";
@@ -83,6 +88,8 @@ public class BridgeConfig {
             if (hudScale < 0.5 || hudScale > 2.0) hudScale = 1.0;
             showJumpCounters = Boolean.parseBoolean(props.getProperty("showJumpCounters", "true"));
             showCounterLabels = Boolean.parseBoolean(props.getProperty("showCounterLabels", "true"));
+            scrollLabels = Boolean.parseBoolean(props.getProperty("scrollLabels", "true"));
+            maxLabels = parseMaxLabels(props.getProperty("maxLabels"));
             counterHudX = Integer.parseInt(props.getProperty("counterHudX", String.valueOf(defaultCounterX())));
             counterHudY = Integer.parseInt(props.getProperty("counterHudY", "10"));
             counterHudScale = validScale(props.getProperty("counterHudScale", String.valueOf(hudScale)));
@@ -108,6 +115,7 @@ public class BridgeConfig {
             detailedReplayInfo = Boolean.parseBoolean(props.getProperty("detailedReplayInfo", "false"));
             showLiveInputs = Boolean.parseBoolean(props.getProperty("showLiveInputs", "false"));
             showReplayInputs = Boolean.parseBoolean(props.getProperty("showReplayInputs", "true"));
+            replayJumpPressOnly = Boolean.parseBoolean(props.getProperty("replayJumpPressOnly", "false"));
             useNoGayLabel = Boolean.parseBoolean(props.getProperty("useNoGayLabel", "false"));
             replaySort=ReplaySort.parse(props.getProperty("replaySort","NEWEST")).name();
             replayQuery=props.getProperty("replayQuery", "");
@@ -147,6 +155,8 @@ public class BridgeConfig {
                 props.setProperty("enabled", String.valueOf(enabled));
                 props.setProperty("showJumpCounters", String.valueOf(showJumpCounters));
                 props.setProperty("showCounterLabels", String.valueOf(showCounterLabels));
+                props.setProperty("scrollLabels", String.valueOf(scrollLabels));
+                props.setProperty("maxLabels", String.valueOf(maxLabels));
                 props.setProperty("counterHudX", String.valueOf(counterHudX));
                 props.setProperty("counterHudY", String.valueOf(counterHudY));
                 props.setProperty("counterHudScale", String.valueOf(counterHudScale));
@@ -177,6 +187,7 @@ public class BridgeConfig {
                 props.setProperty("detailedReplayInfo", String.valueOf(detailedReplayInfo));
                 props.setProperty("showLiveInputs", String.valueOf(showLiveInputs));
                 props.setProperty("showReplayInputs", String.valueOf(showReplayInputs));
+                props.setProperty("replayJumpPressOnly", String.valueOf(replayJumpPressOnly));
                 props.setProperty("useNoGayLabel", String.valueOf(useNoGayLabel));
                 props.setProperty("replaySort",replaySort);
                 props.setProperty("replayQuery",replayQuery);
@@ -201,6 +212,14 @@ public class BridgeConfig {
     }
 
     private static double validScale(String text){double value=Double.parseDouble(text);return Double.isFinite(value)&&value>=.5&&value<=2?value:1;}
+    private static int parseMaxLabels(String value) {
+        try {
+            int count = Integer.parseInt(value);
+            return count >= 1 && count <= MAX_LABELS_LIMIT ? count : DEFAULT_MAX_LABELS;
+        } catch (NumberFormatException e) {
+            return DEFAULT_MAX_LABELS;
+        }
+    }
     private static int parseOffset(String value, int fallback) {
         try {
             int offset = Integer.parseInt(value);
