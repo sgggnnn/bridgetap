@@ -12,7 +12,7 @@ The script uses the original `local/BridgeTap-1.10.1-TAS3-OneClient.jar` or the 
 
 The build checks the TAS3 input checksum and applies `tas3-settings.patch` to temporary copies of the settings, tracker and formatter sources. This preserves turn prediction, label colors, per-technique numbering, section blocks and finish plate detection. The TAS editor, replay controls and resources come from the original JAR. The standard Gradle build uses the GitHub sources alone.
 
-The output is `dist/tas3/BridgeTap-1.11.0-dev.2-OneClient.jar`. The build reads the version from `src/main/resources/fabric.mod.json` and leaves OneClient untouched. When installing manually, keep only one BridgeTap mod JAR active in the profile.
+The output is `dist/tas3/BridgeTap-1.11.0-dev.3-OneClient.jar`. The build reads the version from `src/main/resources/fabric.mod.json` and leaves OneClient untouched. When installing manually, keep only one BridgeTap mod JAR active in the profile.
 
 ## Launcher integration
 

@@ -15,7 +15,7 @@ PACKAGE = Path("com/bridger/momentum")
 BASE = "BridgeTap-1.10.1-TAS3-OneClient.jar"
 SHA256 = "375936ef47ed2ff682302cd06b1656448d01aeac53d1041d7e9228097ac6f57f"
 SOURCES = ("BridgeConfig", "BridgeSettingsScreen", "BridgeHUD", "BridgeLayoutScreen",
-           "BridgeTracker", "JumpAngle", "EntryFormatter", "ReplayTimeline",
+           "BridgeTracker", "RespawnDetector", "JumpAngle", "EntryFormatter", "ReplayTimeline",
            "JumpCounterOverlay", "OneClientIntegration", "HudLayout", "OverlayStyle")
 
 

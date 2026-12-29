@@ -5,9 +5,11 @@ import net.minecraft.unmapped.C_32594356;
 import net.minecraft.unmapped.C_42232651;
 import net.minecraft.unmapped.C_76792751;
 import net.minecraft.unmapped.C_57778754;
+import net.minecraft.unmapped.C_71827890;
 import net.minecraft.unmapped.C_81592558;
 import net.minecraft.unmapped.C_69136080;
 import net.minecraft.unmapped.C_82690114;
+import net.minecraft.unmapped.C_88708284;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -41,6 +43,7 @@ public class BridgeTracker {
     private static int startTick = 0;
     private static int currentTick = 0;
     private static final JumpAngle jumpAngle = new JumpAngle();
+    private static final RespawnDetector respawnDetector = new RespawnDetector();
     private static final JumpVelocity jumpVelocity=new JumpVelocity();private static Object velocityWorld;private static JumpVelocity.Sample preJumpVelocity;
     public static JumpVelocity.Sample preJumpVelocity(){return preJumpVelocity;}
     public static void onTickEnd(Minecraft mc) {
@@ -49,8 +52,13 @@ public class BridgeTracker {
             jumpVelocity.clear();
             preJumpVelocity = null;
             velocityWorld = null;
+            respawnDetector.clear();
             return;
         }
+        C_57778754 player = mc.f_28396371;
+        C_88708284 held = player.f_29439708.m_27760697();
+        respawnDetector.endTick(player, player.f_78826675, player.f_31030949, player.f_97691941, currentTick,
+                isBridging && held != null && !(held.m_23235460() instanceof C_71827890));
         jumpAngle.record(currentTick, mc.f_26407825, mc.f_28396371, mc.f_28396371.f_80130373);
         if(velocityWorld!=mc.f_26407825){jumpVelocity.clear();preJumpVelocity=null;velocityWorld=mc.f_26407825;}
         if(hasPositionSnapshot(currentTick)){int i=Math.floorMod(currentTick,POSITION_HISTORY_SIZE);jumpVelocity.record(currentTick,positionHistoryX[i],positionHistoryY[i],positionHistoryZ[i]);}
@@ -308,6 +316,7 @@ public class BridgeTracker {
         FailAimCapture.reset();
         entries.clear();
         preJumpVelocity=null;
+        respawnDetector.startRun();
         jumpCount = 0;
         openingTicks = 0;
         pendingJumps.clear();
@@ -352,8 +361,11 @@ public class BridgeTracker {
         currentTick++;
         C_57778754 player = mc.f_28396371;
         double currentY = player.f_31030949;
-        if (isBridging && JumpSignals.isUpwardTeleport(previousY, currentY)) {
+        if (isBridging && (JumpSignals.isUpwardTeleport(previousY, currentY)
+                || respawnDetector.respawned(player, player.f_78826675, currentY, player.f_97691941, currentTick))) {
             onFailSpeed(lastTickCoord, "Teleport", -1);
+            // Positions after the teleport do not belong to this run.
+            pendingJumps.clear();
             // Empirical correction for the observed delay before the return teleport.
             currentBridgeTime = Math.max(0, currentTick - startTick - 2) / 20.0;
             previousY = currentY;
