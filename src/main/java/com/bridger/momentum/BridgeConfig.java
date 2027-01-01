@@ -38,6 +38,8 @@ public class BridgeConfig {
     public static boolean showJumpAngle = false;
     public static boolean jumpAnglePreviousTick = false;
     public static boolean showYawLabel = true;
+    /** Show the jump angle on flats only, including 4b flats. */
+    public static boolean angleOnFlatOnly = false;
     /** Off by default: shared replays keep the player identity and the run's saved details. */
     public static boolean anonymizeSharedReplays = false;
     public static boolean showBothAxes = false;
@@ -108,6 +110,7 @@ public class BridgeConfig {
             showJumpAngle = Boolean.parseBoolean(props.getProperty("showJumpAngle", "false"));
             jumpAnglePreviousTick = Boolean.parseBoolean(props.getProperty("jumpAnglePreviousTick", "false"));
             showYawLabel = Boolean.parseBoolean(props.getProperty("showYawLabel", "true"));
+            angleOnFlatOnly = Boolean.parseBoolean(props.getProperty("angleOnFlatOnly", "false"));
             anonymizeSharedReplays = Boolean.parseBoolean(props.getProperty("anonymizeSharedReplays", "false"));
             showBothAxes = Boolean.parseBoolean(props.getProperty("showBothAxes", "false"));
             showReplayInfo = Boolean.parseBoolean(props.getProperty("showReplayInfo", "true"));
@@ -180,6 +183,7 @@ public class BridgeConfig {
                 props.setProperty("showJumpAngle",String.valueOf(showJumpAngle));
                 props.setProperty("jumpAnglePreviousTick", String.valueOf(jumpAnglePreviousTick));
                 props.setProperty("showYawLabel", String.valueOf(showYawLabel));
+                props.setProperty("angleOnFlatOnly", String.valueOf(angleOnFlatOnly));
                 props.setProperty("anonymizeSharedReplays",String.valueOf(anonymizeSharedReplays));
                 props.setProperty("showBothAxes",String.valueOf(showBothAxes));
                 props.setProperty("showReplayInfo", String.valueOf(showReplayInfo));

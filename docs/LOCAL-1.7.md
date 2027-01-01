@@ -6,7 +6,7 @@ This build is local only. Do not publish, commit or push it until explicitly req
 
 ## Automatic island presets by server
 
-Open **B > Tools > Island library > Presets** while connected to a server. Click **Auto here** beside the desired preset. The header identifies the server being linked. **Unlink server** disables that association. One server can have one automatic preset; different non-default ports remain separate. Singleplayer has a shared Singleplayer binding.
+Open **B > Islands & blocks > Presets** while connected to a server. Click **Auto here** beside the desired preset. The header identifies the server being linked. **Unlink server** disables that association. One server can have one automatic preset; different non-default ports remain separate. Singleplayer has a shared Singleplayer binding.
 
 Stand on your start island and click **Set start island** once. This stores a local start anchor; beginning a recorded bridge also identifies its start. Presets always use this known start, even when the spectator stands on the finish. If the start is missing, unloaded or in another lane, placement is refused instead of falling back to the nearest island.
 

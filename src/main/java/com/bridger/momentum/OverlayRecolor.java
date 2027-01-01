@@ -1,5 +1,5 @@
 package com.bridger.momentum;
-import java.awt.Color;import java.awt.image.BufferedImage;import java.io.*;import java.nio.file.*;import java.util.*;import java.util.zip.*;import javax.imageio.*;import javax.imageio.stream.ImageInputStream;
+import java.awt.Color;import java.awt.image.BufferedImage;import java.io.*;import java.nio.file.*;import java.util.*;import java.util.zip.*;import javax.imageio.*;import javax.imageio.stream.ImageInputStream;import javax.imageio.stream.MemoryCacheImageInputStream;
 /** Bounded local PNG transforms shared by export and preview. Alpha/animation layout stay unchanged. */
 public final class OverlayRecolor {
  public static final class Settings {
@@ -27,8 +27,8 @@ public final class OverlayRecolor {
    int c=image.getRGB(x,y);if(settings.active()&&(settings.selection==null||settings.selection.includes(x,y,image.getWidth(),image.getHeight()))){Color.RGBtoHSB((c>>16)&255,(c>>8)&255,c&255,hsb);float hue,sat,value;if(settings.color!=null){float originalValue=hsb[2];Color.RGBtoHSB((settings.color>>16)&255,(settings.color>>8)&255,settings.color&255,hsb);hue=hsb[0];sat=hsb[1];value=originalValue*hsb[2];}else{hue=(hsb[0]+settings.hue/360f+1)%1;sat=Math.min(1,hsb[1]*settings.saturation/100f);value=Math.min(1,hsb[2]*settings.brightness/100f);}c=(c&0xFF000000)|(Color.HSBtoRGB(hue,sat,value)&0xFFFFFF);}out.setRGB(x,y,c);
   }return out;
  }
- private static BufferedImage decode(InputStream input,boolean thumbnail)throws IOException{
-  try(ImageInputStream in=ImageIO.createImageInputStream(input)){
+ static BufferedImage decode(InputStream input,boolean thumbnail)throws IOException{
+  try(ImageInputStream in=new MemoryCacheImageInputStream(input)){
    Iterator<ImageReader> readers=ImageIO.getImageReaders(in);if(!readers.hasNext())throw new IOException("The selected image is not a readable PNG.");ImageReader r=readers.next();
    try{if(!r.getFormatName().equalsIgnoreCase("png"))throw new IOException("Overlay textures must be PNG images.");r.setInput(in);int w=r.getWidth(0),h=r.getHeight(0);if(w<1||h<1||w>16384||h>16384||(long)w*h>(thumbnail?268435456L:16777216L))throw new IOException(thumbnail?"Image exceeds the safe preview dimensions.":"Image too large for full-resolution recoloring (16 million pixels maximum). The thumbnail preview can still be displayed.");ImageReadParam param=r.getDefaultReadParam();if(thumbnail){int scale=Math.max(1,Math.max((w+511)/512,(h+255)/256));param.setSourceSubsampling(scale,scale,0,0);}return r.read(0,param);}finally{r.dispose();}
   }
@@ -46,7 +46,7 @@ public final class OverlayRecolor {
  public static final class Preview {public final BufferedImage original,colored;public final String path;public final int index,total;Preview(BufferedImage image,String path,int index,int total,Settings settings){this.original=image;this.colored=apply(image,settings.forTexture(path));this.path=path;this.index=index;this.total=total;}}
  private static boolean candidate(String path,boolean sandstone,boolean red){return sandstone?SandstoneOverlayCreator.texturePath(path,red):path.toLowerCase(Locale.ROOT).endsWith(".png")&&SkyOverlayCreator.isSkyPath(path,red);}
  public static Preview recolor(Preview preview,Settings settings){return new Preview(preview.original,preview.path,preview.index,preview.total,settings);}
- private static void sortLayers(List<String> names,boolean sandstone){names.sort(Comparator.comparingInt((String name)->sandstone?0:name.replace('\\','/').toLowerCase(Locale.ROOT).contains("/sky/")?0:1).thenComparing(String::compareTo));}
+ private static void sortLayers(List<String> names,boolean sandstone){names.sort(Comparator.comparingInt((String name)->sandstone?(name.contains("red_")?2:0)+(name.matches(".*(sandstone_normal|/(red_)?sandstone)\\.png")?0:1):name.replace('\\','/').toLowerCase(Locale.ROOT).contains("/sky/")?0:1).thenComparing(String::compareTo));}
  /** Enumerates textures without decoding them. The browser and preview share this exact inventory. */
  public static List<String> textures(File pack,boolean sandstone,boolean red)throws IOException{
   List<String> names=new ArrayList<>();

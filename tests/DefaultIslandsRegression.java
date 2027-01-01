@@ -21,6 +21,8 @@ public final class DefaultIslandsRegression {
   Path first=files.get(0);byte[] bytes=Files.readAllBytes(first);check(IslandLibrary.list("defaults").size()==7&&Arrays.equals(bytes,Files.readAllBytes(first)),"Refresh duplicates or rewrites defaults");
   Path copy=IslandLibrary.save(IslandTemplate.read(first),"saved");IslandLibrary.rename(copy,"My custom default");IslandLibrary.delete(copy,"saved");check(Arrays.equals(bytes,Files.readAllBytes(first)),"Editing a personal copy changed the bundled model");
   Path sameName=IslandLibrary.folder("defaults").resolve("Winter.btisland");Files.write(sameName,original);IslandLibrary.list("defaults");check(Arrays.equals(original,Files.readAllBytes(sameName)),"Existing local default file overwritten");
+  Path edited=IslandLibrary.folder("defaults").resolve("Christmas.btisland");Files.write(edited,original);IslandLibrary.list("defaults");check(Arrays.equals(original,Files.readAllBytes(edited)),"An edited Christmas island must be kept");
+  if(args.length>0){Files.copy(Paths.get(args[0]),edited,StandardCopyOption.REPLACE_EXISTING);Path mine=IslandLibrary.folder("saved").resolve("Christmas.btisland");Files.copy(Paths.get(args[0]),mine);IslandLibrary.list("defaults");check(!Files.exists(edited)&&Files.exists(mine),"The withdrawn Christmas island must leave Default islands only");System.out.println("PASS: installed Christmas copy withdrawn, personal copy kept");}
   System.out.println("PASS: seven bundled paired islands, fresh-install/refresh, separate personal files, protected originals and editable copies");
  }
 }

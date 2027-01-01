@@ -2,7 +2,7 @@
 
 ## Offline clipboard code
 
-Open a replay's **Details → Copy share code**, or use **Tools → Copy share code**. Review what will be shared, then click **Copy share code**. Paste the complete `BTR1:` code into your message. The recipient opens **Import → Import from clipboard**, reviews the name, time, axis, technique, jumps and recording version, then clicks **Confirm import**. The recording is saved under **Imported** only after confirmation.
+Open a replay's **Details → Copy share code**, or use **Actions → Share link or code**. Review what will be shared, then click **Copy share code**. Paste the complete `BTR1:` code into your message. The recipient opens **Import → Import from clipboard**, reviews the name, time, axis, technique, jumps and recording version, then clicks **Confirm import**. The recording is saved under **Imported** only after confirmation.
 
 Codes contain a complete compressed `.btreplay` archive, a version prefix and a SHA-256 integrity checksum. They are limited to **1,900 characters**, leaving room inside a standard 2,000-character Discord message. Many full-world recordings exceed this limit. Use **Export shared file** instead; no frames, blocks or telemetry are dropped to make a code fit. A checksum detects corruption, not the sender's identity or trustworthiness.
 
@@ -30,7 +30,6 @@ La publication accepte les archives jusqu’à 4 Mio. Le nom, l’UUID et le ski
 du joueur sont masqués par défaut. Les coordonnées et la géométrie enregistrées
 restent visibles. L’export en fichier reste disponible depuis le même écran.
 
-Pour activer la publication, déploie la racine du dépôt sur Vercel, lie le
-domaine `bridgetap.com` et connecte une boutique Vercel Blob privée via
-`BLOB_READ_WRITE_TOKEN`. L’aperçu local lit les fichiers sans stockage distant
-(`npm --prefix web run dev`).
+Le site et l’API de publication sont maintenus dans un dépôt séparé,
+[bridgetap-web](https://github.com/sgggnnn/bridgetap-web), qui documente aussi leur
+déploiement.

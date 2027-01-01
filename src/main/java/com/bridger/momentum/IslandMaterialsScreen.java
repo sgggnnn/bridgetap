@@ -3,61 +3,58 @@ package com.bridger.momentum;
 import java.util.*;
 import net.minecraft.unmapped.*;
 
-/** Create a personal island by replacing materials, including imported modern blocks. */
-public final class IslandMaterialsScreen extends BridgeScreen {
-    private boolean isometric=true;
-    private final IslandScreen parent;private IslandTemplate island;
-    private final List<String> blocks=new ArrayList<>(),filtered=new ArrayList<>();
-    private List<String> palette;private String from,to="modern:polished_blackstone_bricks",search="",name,message="Replace a material, then save your new island.";
-    private int sourcePage,page,variant,modernCount=-1,previewVariant=-1,changed;
-    private IslandTemplate previewSource,pending;private String previewFrom="",previewTo="";private IslandPreview before,after;
-    private void preparePreview(){
-        if(previewSource==island&&previewFrom.equals(from)&&previewTo.equals(to)&&previewVariant==variant)return;
-        int metadata=IslandMaterials.modern(to)?0:variant;pending=IslandMaterials.replace(island,island.name,from,to,metadata);before=new IslandPreview(island);after=new IslandPreview(pending);changed=0;
-        for(IslandTemplate.Block b:island.blocks)if(b.key.equals(from)&&(!b.key.equals(to)||b.meta!=metadata))changed++;
-        previewSource=island;previewFrom=from;previewTo=to;previewVariant=variant;
-    }
-    private void validateSelection()throws Exception{
-        if(IslandMaterials.modern(to))ModernAppearance.prepareIsland(Collections.singleton(to));
-        else{C_81592558 block=C_81592558.m_58693857(to);if(block==null||block.m_43136364()!=3)throw new IllegalArgumentException("Choose a supported block");}
-    }
-    private void previewWorld(){try{preparePreview();IslandOverlay.beginAutoPreview(pending);open(new IslandMaterialWorldPreviewScreen(this));}catch(Exception ex){message=ex.getMessage();}}
-
+/** Replaces the blocks of an island: a click on one of its blocks, then a click on the new one. */
+public final class IslandMaterialsScreen extends BlockScreen {
+    private static final int SIDE=236,PICKER=X+SIDE+10,COLUMNS=7,ROWS=4,SLOT=32;
+    private static boolean isometric=true;private static int drawings;
+    private final IslandScreen parent;private final IslandTemplate source;
+    /** The island on screen, and the same island before the change being made. */
+    private IslandTemplate island,base;private final Deque<IslandTemplate> undo=new ArrayDeque<>();
+    private BlockList.Block from,to;private int replaced,first;private String name;
+    private Map<BlockList.Block,Integer> kinds;private String picture;private java.awt.image.BufferedImage drawn;private IslandPreview above;
     public IslandMaterialsScreen(IslandScreen parent,IslandTemplate source){
-        this.parent=parent;island=source;palette=IslandMaterials.palette(source);from=palette.get(0);name=source.name.length()>54?source.name.substring(0,54)+" - Custom":source.name+" - Custom";
-        for(int i=0;i<4096;i++){C_81592558 b=C_81592558.m_64320102(i);if(b!=null&&C_81592558.m_63461719(b)==i&&b.m_43136364()==3)blocks.add(C_81592558.f_83036452.m_55287479(b).toString());}filter();
+        this.parent=parent;this.source=source;name=(source.name.length()>54?source.name.substring(0,54):source.name)+" - Custom";show(source);base=source;from=kinds.keySet().iterator().next();
     }
-    private void filter(){filtered.clear();for(String key:blocks)if(key.toLowerCase(Locale.ROOT).contains(search.toLowerCase(Locale.ROOT)))filtered.add(key);page=0;}
-    private void replace(){try{
-        if(IslandMaterials.modern(to))ModernAppearance.prepareIsland(Collections.singleton(to));
-        else{C_81592558 block=C_81592558.m_58693857(to);if(block==null||block.m_43136364()!=3)throw new IllegalArgumentException("Choose a supported block");}
-        island=IslandMaterials.replace(island,island.name,from,to,IslandMaterials.modern(to)?0:variant);palette=IslandMaterials.palette(island);from=to;sourcePage=palette.indexOf(from)/4;message="Material replaced. Save as new island to keep your changes.";
-    }catch(Exception ex){message=ex.getMessage();}}
+    private void show(IslandTemplate value){island=value;kinds=IslandMaterials.kinds(value);picture="materials:"+ ++drawings;above=null;}
+    private void select(BlockList.Block block){base=island;from=block;to=null;problem="";}
+    private void choose(BlockList.Block block){
+        try{
+            if(block.modern)ModernAppearance.prepareIsland(Collections.singleton(block.key));
+            else{C_81592558 known=C_81592558.m_58693857(block.key);if(known==null||known.m_43136364()!=3)throw new IllegalArgumentException("Islands cannot use this block.");}
+            IslandTemplate next=IslandMaterials.replace(base,from,block);if(to==null)undo.push(base);to=block;replaced=IslandMaterials.kinds(base).entrySet().stream().filter(kind->kind.getKey().id.equals(from.id)).mapToInt(Map.Entry::getValue).sum();show(next);problem="";
+        }catch(Exception ex){problem=ex.getMessage()==null?"Islands cannot use this block.":ex.getMessage();}
+    }
+    private void original(){if(to==null)return;show(undo.pop());to=null;problem="";}
+    private void undo(){if(undo.isEmpty())return;show(undo.pop());base=island;to=null;problem="";if(kinds.keySet().stream().noneMatch(kind->kind.id.equals(from.id)))from=kinds.keySet().iterator().next();}
+    private void reset(){undo.clear();show(source);base=source;to=null;from=kinds.keySet().iterator().next();problem="";}
+    private void world(){try{ModernAppearance.prepareIsland(IslandMaterials.palette(island));IslandOverlay.beginAutoPreview(island);open(new IslandMaterialWorldPreviewScreen(this));}catch(Exception ex){problem=ex.getMessage()==null?"Join a world first.":ex.getMessage();}}
+    private void save(){
+        try{
+            IslandTemplate saved=new IslandTemplate(name.trim(),island.width,island.height,island.depth,island.originX,island.originY,island.originZ,island.blocks,island.anchorX,island.anchorY,island.anchorZ,island.bothIslands);
+            parent.copiedFile(IslandLibrary.save(saved,"saved"),"Custom island saved. Click Place island to see it in the world.");open(parent);
+        }catch(Exception ex){problem=ex.getMessage()==null?"Could not save this island.":ex.getMessage();}
+    }
+    @Override protected int canvasWidth(){return fillWidth(MenuTabs.BASE,764,764);}
     @Override protected void paint(){
-        if(modernCount!=ModernAppearance.blocks().size()){blocks.removeIf(IslandMaterials::modern);blocks.addAll(ModernAppearance.blocks());modernCount=ModernAppearance.blocks().size();Collections.sort(blocks);filter();}
-        header("Island materials","Keep the shape. Choose your palette.");button(isometric?"View: 3D":"View: Top",600,15,140,()->isometric=!isometric);button("Back",752,15,88,this::back);
-        panel(20,72,282,232);panel(314,72,300,232);panel(626,72,214,366);
-        text("ISLAND MATERIAL",36,88,TEXT);
-        for(int i=sourcePage*4;i<Math.min(palette.size(),sourcePage*4+4);i++){String key=palette.get(i);button(key,36,120+(i-sourcePage*4)*32,250,28,true,key.equals(from),()->from=key);}
-        button("Previous",36,264,118,24,sourcePage>0,false,()->sourcePage--);button("Next",166,264,120,24,(sourcePage+1)*4<palette.size(),false,()->sourcePage++);
-        preparePreview();if(isometric){before.paintIsometric(ui,20,316,282,128,"Current island");after.paintIsometric(ui,314,316,300,128,"Live material preview");}else{before.paint(ui,20,316,282,128,"Current island");after.paint(ui,314,316,300,128,"Live material preview");}
-        label(changed+" blocks in this preview",36,454);button("Preview in world",330,448,268,24,true,false,this::previewWorld);
-        input("material-search",search,"Search blocks...",330,88,268,64,value->{search=value;filter();});
-        for(int i=page*5;i<Math.min(filtered.size(),page*5+5);i++){String key=filtered.get(i);button(key,330,128+(i-page*5)*28,268,24,true,key.equals(to),()->to=key);}
-        button("Previous",330,264,128,24,page>0,false,()->page--);button("Next",470,264,128,24,(page+1)*5<filtered.size(),false,()->page++);
-        text("REPLACEMENT",642,88,TEXT);clipped(to,642,116,182,ACCENT);
-        stepper("Variant",String.valueOf(variant),642,148,182,()->variant=Math.max(0,variant-1),()->variant=Math.min(15,variant+1));
-        button("Replace material",642,195,182,30,true,true,this::replace);
-        button(ModernAppearance.importing()?"Importing...":"Download 26.2",642,239,182,28,!ModernAppearance.importing(),false,ModernAppearance::download);
-        button("Import local JAR",642,275,182,28,!ModernAppearance.importing(),false,ModernAppearance::browse);
-        clipped(ModernAppearance.status(),642,314,182,MUTED);
-        input("island-name",name,"Island name",642,341,182,64,value->name=value);
-        button("Save as new island",642,393,182,28,!name.trim().isEmpty(),true,()->{try{
-            preparePreview();if(changed>0)validateSelection();IslandTemplate chosen=changed>0?pending:island;
-            IslandTemplate saved=new IslandTemplate(name,chosen.width,chosen.height,chosen.depth,chosen.originX,chosen.originY,chosen.originZ,chosen.blocks,chosen.anchorX,chosen.anchorY,chosen.anchorZ,chosen.bothIslands);
-            parent.copiedFile(IslandLibrary.save(saved,"saved"),"Custom island saved. Click Apply automatically to place it.");open(parent);
-        }catch(Exception ex){message=ex.getMessage();}});
-        footer(message);
+        int end=PICKER+BlockPicker.WIDTH;pageTitle("Island blocks","1. Click a block of the island.  2. Click its replacement.",end-X-200);
+        button("Preview in world",end-188,11,110,21,true,false,false,"Shows this island in your world before you save it",this::world);button("Back",end-72,11,72,21,true,false,this::back);
+        panel(X,TOP,SIDE,190);if(isometric){java.awt.image.BufferedImage image=IslandImages.island(picture,()->island);if(image!=null)drawn=image;if(drawn!=null)picture(drawn,X+10,TOP+16,SIDE-20,168);}
+        else{if(above==null)above=new IslandPreview(island);above.paint(ui,X+6,TOP+22,SIDE-12,162,"");}
+        clipped(source.name,X+8,TOP+5,SIDE-60,TEXT);button(isometric?"3D":"Top",X+SIDE-42,TOP+4,36,17,true,false,false,"Changes the view",()->isometric=!isometric);
+        int y=TOP+197;MenuSkin.title(ui,"Blocks of this island",X,y);right(kinds.size()+(kinds.size()==1?" kind":" kinds"),X+SIDE,y,MUTED);y+=15;
+        List<BlockList.Block> blocks=new ArrayList<>(kinds.keySet());int rows=(blocks.size()+COLUMNS-1)/COLUMNS;first=Math.max(0,Math.min(first,rows-ROWS));BlockList.Block marked=to==null?from:to;
+        for(int i=first*COLUMNS;i<Math.min(blocks.size(),(first+ROWS)*COLUMNS);i++){
+            BlockList.Block block=blocks.get(i);int sx=X+(i%COLUMNS)*33,sy=y+(i/COLUMNS-first)*33;boolean hover=over(sx,sy,SLOT,SLOT);MenuSkin.slot(ui,sx,sy,SLOT,hover);icon(block,sx+2,sy+2,28);
+            String count=String.valueOf(kinds.get(block));int cx=sx+SLOT-2-ui.width(count);text(count,cx+1,sy+SLOT-10,0xFF202020);text(count,cx,sy+SLOT-11,0xFFFFFFFF);if(block.id.equals(marked.id))MenuSkin.chosen(ui,sx,sy,SLOT);
+            if(hover&&dropdown.isEmpty())later(()->BlockPicker.tip(this,block.name,count+(count.equals("1")?" block":" blocks")));region(sx,sy,SLOT,SLOT,()->{focus="";select(block);});
+        }
+        if(rows>ROWS){int track=ROWS*33-2,size=Math.max(12,track*ROWS/rows);MenuSkin.scrollbar(ui,X+SIDE-3,y,track,(track-size)*first/(rows-ROWS),size);}
+        y+=ROWS*33+5;MenuSkin.panel(ui,X,y,SIDE,42);MenuSkin.slot(ui,X+7,y+6,30,false);icon(from,X+9,y+8,26);ui.polygon(new double[]{X+45,X+45,X+51},new double[]{y+16,y+26,y+21},TEXT);MenuSkin.slot(ui,X+59,y+6,30,false);if(to!=null)icon(to,X+61,y+8,26);
+        clipped(to==null?from.name:to.name,X+97,y+9,SIDE-103,TEXT);clipped(to==null?"Choose its replacement":replaced+(replaced==1?" block replaced":" blocks replaced"),X+97,y+21,SIDE-103,MUTED);
+        y+=47;int half=SIDE/2-3;button("Undo",X,y,half,21,!undo.isEmpty(),false,false,"",this::undo);button("Reset the island",X+SIDE-half,y,half,21,!undo.isEmpty(),false,false,"",this::reset);
+        input("name",name,"Name of the new island",X,y+25,SIDE,21,64,value->name=value);button("Save as new island",X,TOP+HIGH-21,SIDE,21,!name.trim().isEmpty(),true,this::save);
+        picker.paint(PICKER,TOP,HIGH,to==null?from:to,"Original block","Puts the block of this island back",to!=null,this::original,this::choose);
     }
+    @Override protected void scroll(int x,int y,int direction){if(x<PICKER)first+=direction;else super.scroll(x,y,direction);}
     @Override protected void back(){open(parent);}
 }

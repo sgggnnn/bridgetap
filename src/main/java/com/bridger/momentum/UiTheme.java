@@ -1,22 +1,79 @@
 package com.bridger.momentum;
 
-/** Semantic BridgeGlass palette. HUD colors are deliberately separate. */
+import com.bridger.momentum.ThemeManager.Appearance;
+
+/** Colors shared by every menu. HUD colors are deliberately separate. MenuSkin draws the controls of each style. */
 public final class UiTheme {
- public static final int ACCENT=ThemeManager.DEFAULT_ACCENT;
- public static final int PADDING=16,GAP=12,SMALL_GAP=8,RADIUS=12,BODY_SIZE=12,TITLE_SIZE=20,CONTROL_HEIGHT=28;
  public static int BACKGROUND,PANEL,RAISED,BORDER,TEXT,SECONDARY,SUCCESS,FAILURE,HOVER,SELECTED,DANGER,DISABLED,DISABLED_TEXT;
+ /** Selected controls, titles, and dividers. */
+ public static int ACTIVE,LIGHT,LINE;
+ /** Labels of coordinates and keys, recorded inputs, and neutral values. */
+ public static int KEY,GOLD,YELLOW;
+ private static Appearance style;private static int accent;private static boolean light;
  static{refresh();}
- public static void refresh(){ThemeManager.Settings s=ThemeManager.local().current();boolean light=s.appearance==ThemeManager.Appearance.LIGHT_GLASS,solid=s.appearance==ThemeManager.Appearance.OLED||s.surface==ThemeManager.Surface.FLAT;double opacity=s.glassOpacity/100.0;if(s.surface==ThemeManager.Surface.FROSTED)opacity=Math.min(.95,.2+.8*opacity);
-  BACKGROUND=alpha(light?0xEDF2F8:s.appearance==ThemeManager.Appearance.OLED?0x020305:0x0D121B,solid?.98:opacity*.42);PANEL=alpha(light?0xF8FAFF:s.appearance==ThemeManager.Appearance.OLED?0x080C13:0x17202B,solid?.98:opacity);RAISED=alpha(light?0xFFFFFF:0x34404F,solid?.96:Math.min(.85,opacity+.14));BORDER=light?0x180E1B2C:0x14FFFFFF;
-  TEXT=light?0xFF162132:0xFFF3F6FD;SECONDARY=light?0xFF46566C:0xFFB5C1D2;SUCCESS=light?0xFF116842:0xFF8CDEB2;FAILURE=light?0xFFA52546:0xFFFFA7B8;HOVER=alpha(light?0xE0E8F4:0x536479,.4);SELECTED=alpha(s.accent,.17);DANGER=alpha(light?0xAF3450:0xB65268,.24);DISABLED=alpha(light?0xCDD5E0:0x344050,.24);DISABLED_TEXT=light?0xFF647185:0xFF95A4B7;
-  if(vanilla()){BACKGROUND=0xFF202020;PANEL=0xFF303030;RAISED=0xFF707070;BORDER=0xFF000000;TEXT=0xFFE0E0E0;SECONDARY=0xFFA0A0A0;SELECTED=0xFF505078;HOVER=0xFF7E88BF;DISABLED=0xFF303030;DISABLED_TEXT=0xFFA0A0A0;}
+ public static void refresh(){show(ThemeManager.local().current().appearance);}
+ /** Colors of any style, for its picture. Call refresh afterwards. */
+ static void show(Appearance shown){
+  ThemeManager.Settings s=ThemeManager.local().current();style=shown;light=s.light(shown);
+  KEY=0xFF55FFFF;GOLD=0xFFFFAA00;YELLOW=0xFFFFFF55;
+  switch(style){
+   case FROST:
+    if(light){
+     accent=ink(s.accentOr(0xFF1B6FAE));BACKGROUND=alpha(0xE9F1F8,.5+s.tint/200.0);PANEL=0xFFF3F8FC;RAISED=0x80FFFFFF;BORDER=0x3016324A;TEXT=0xFF12263A;SECONDARY=0xFF43586D;SUCCESS=0xFF0C6B3C;FAILURE=0xFFB01F38;
+     HOVER=0x4DFFFFFF;SELECTED=0xB0FFFFFF;DANGER=0x26B01F38;DISABLED=0x30FFFFFF;DISABLED_TEXT=0xFF7F93A6;ACTIVE=0xB0FFFFFF;LIGHT=TEXT;LINE=0x2E16324A;KEY=accent;GOLD=0xFF7D4D00;YELLOW=0xFF6A4A00;break;
+    }
+    accent=s.accentOr(0xFF9ADCFF);BACKGROUND=alpha(0x0E2033,s.tint/100.0);PANEL=0xFF1F3347;RAISED=0x21FFFFFF;BORDER=0x2EFFFFFF;TEXT=0xFFF4F8FC;SECONDARY=0xFFB4C3D3;SUCCESS=0xFF8BE8B4;FAILURE=0xFFFF9AA8;
+    HOVER=0x1CFFFFFF;SELECTED=0x30FFFFFF;DANGER=0x40FF7C8E;DISABLED=0x10FFFFFF;DISABLED_TEXT=0xFF7C8FA3;ACTIVE=0x30FFFFFF;LIGHT=TEXT;LINE=0x33FFFFFF;KEY=accent;GOLD=0xFFFFD58A;YELLOW=0xFFFFE9B0;break;
+   case MIDNIGHT:
+    if(light){
+     accent=ink(s.accentOr(0xFF6D45E8));BACKGROUND=0xFFF0EEFB;PANEL=0xFFFFFFFF;RAISED=0xFFE1DCF7;BORDER=0xFFC8C1EA;TEXT=0xFF211D3F;SECONDARY=0xFF625D89;SUCCESS=0xFF0C7551;FAILURE=0xFFBB2350;
+     HOVER=0xFFE6E2F9;SELECTED=0xFFDAD1FF;DANGER=0xFFFADCE5;DISABLED=0xFFE9E7F4;DISABLED_TEXT=0xFFA19DC0;ACTIVE=0xFFDAD1FF;LIGHT=TEXT;LINE=0xFFD9D5EE;KEY=0xFF6440D2;GOLD=0xFF8F5508;YELLOW=0xFF7A5200;break;
+    }
+    accent=s.accentOr(0xFF9B7BFF);BACKGROUND=0xFF101020;PANEL=0xFF191930;RAISED=0xFF262645;BORDER=0xFF35355C;TEXT=0xFFECEBFA;SECONDARY=0xFF9693B8;SUCCESS=0xFF5FE3B0;FAILURE=0xFFFF7FA0;
+    HOVER=0xFF20203A;SELECTED=0xFF2D2660;DANGER=0xFF3B1C33;DISABLED=0xFF17172B;DISABLED_TEXT=0xFF5C5A80;ACTIVE=0xFF2D2660;LIGHT=TEXT;LINE=0xFF2A2A48;KEY=0xFFA78BFF;GOLD=0xFFFFC46B;YELLOW=0xFFFFE08A;break;
+   case PAPER:
+    if(!light){
+     accent=s.accentOr(0xFF82ACF8);BACKGROUND=0xFF1A1917;PANEL=0xFF252421;RAISED=0xFF2E2C29;BORDER=0xFF4B4842;TEXT=0xFFF1EEE7;SECONDARY=0xFFA7A299;SUCCESS=0xFF6FCF8F;FAILURE=0xFFF48F9A;
+     HOVER=0x14FFFFFF;SELECTED=blend(PANEL,accent,.2);DANGER=PANEL;DISABLED=0xFF201F1D;DISABLED_TEXT=0xFF6E6A63;ACTIVE=SELECTED;LIGHT=TEXT;LINE=0xFF3A3834;KEY=0xFF93B7FA;GOLD=0xFFE8B96A;YELLOW=0xFFF0D088;break;
+    }
+    accent=s.accentOr(0xFF2563EB);BACKGROUND=0xFFF3F1EB;PANEL=0xFFFFFFFF;RAISED=0xFFFFFFFF;BORDER=0xFFCFCABD;TEXT=0xFF23262B;SECONDARY=0xFF686C74;SUCCESS=0xFF15803D;FAILURE=0xFFC2283E;
+    HOVER=0x0F23262B;SELECTED=blend(0xFFFFFFFF,accent,.1);DANGER=0xFFFFFFFF;DISABLED=0xFFEFEDE6;DISABLED_TEXT=0xFF9A9DA3;ACTIVE=SELECTED;LIGHT=TEXT;LINE=0xFFDEDACF;KEY=0xFF2F62C9;GOLD=0xFFA8660A;YELLOW=0xFF8A5A00;break;
+   case INVENTORY:
+    if(!light){
+     accent=0xFF92B2FF;BACKGROUND=0xFF2E2E2E;PANEL=0xFF2E2E2E;RAISED=0xFF505050;BORDER=0xFF0C0C0C;TEXT=0xFFE4E4E4;SECONDARY=0xFFABABAB;SUCCESS=0xFF74D474;FAILURE=0xFFFF8080;
+     HOVER=0x18FFFFFF;SELECTED=0xFF4A4A4A;DANGER=0xFF8E3C3C;DISABLED=0xFF383838;DISABLED_TEXT=0xFF767676;ACTIVE=0xFF4A4A4A;LIGHT=TEXT;LINE=0xFF191919;KEY=0xFF92B2FF;GOLD=0xFFE9B760;YELLOW=0xFFEDD480;break;
+    }
+    accent=0xFF2A3F9E;BACKGROUND=0xFFC6C6C6;PANEL=0xFFC6C6C6;RAISED=0xFF9B9B9B;BORDER=0xFF373737;TEXT=0xFF3F3F3F;SECONDARY=0xFF565656;SUCCESS=0xFF1E6B1E;FAILURE=0xFFA02020;
+    HOVER=0x40FFFFFF;SELECTED=0xFFE6E6E6;DANGER=0xFFB05252;DISABLED=0xFFB0B0B0;DISABLED_TEXT=0xFF7E7E7E;ACTIVE=0xFFE6E6E6;LIGHT=TEXT;LINE=0xFF8B8B8B;KEY=0xFF2A3F9E;GOLD=0xFF7A4A00;YELLOW=0xFF6B5200;break;
+   case CLASSIC:
+    accent=0xFFFFFFFF;BACKGROUND=0x99000000;PANEL=0xF0101010;RAISED=0xFF6F6F6F;BORDER=0xFFA0A0A0;TEXT=0xFFFFFFFF;SECONDARY=0xFFA8A8A8;SUCCESS=0xFF55FF55;FAILURE=0xFFFF5555;
+    HOVER=0x26FFFFFF;SELECTED=0xC0000000;DANGER=0xFF6F6F6F;DISABLED=0xFF2B2B2B;DISABLED_TEXT=0xFF8A8A8A;ACTIVE=0xC0000000;LIGHT=TEXT;LINE=0x33FFFFFF;GOLD=0xFFFFFF55;break;
+   case NOIR:
+    accent=s.accentOr(0xFFC8FF3E);BACKGROUND=0xFF000000;PANEL=0xFF0B0B0B;RAISED=0xFF161616;BORDER=0xFF3A3A3A;TEXT=0xFFFFFFFF;SECONDARY=0xFF8C8C8C;SUCCESS=accent;FAILURE=0xFFFF5C5C;
+    HOVER=0xFF111111;SELECTED=0xFF161616;DANGER=0xFF1A0E0E;DISABLED=0xFF0C0C0C;DISABLED_TEXT=0xFF555555;ACTIVE=0xFF161616;LIGHT=TEXT;LINE=0xFF242424;KEY=0xFFFFFFFF;GOLD=accent;YELLOW=accent;break;
+   case WAYPOINTS:
+    accent=WaypointsMenu.TITLE;BACKGROUND=0xE60C0E0F;PANEL=0xFA0B0E10;RAISED=0xFF222324;BORDER=0xFF5B5C5D;TEXT=0xFFEAEAEA;SECONDARY=0xFF8FA0B3;SUCCESS=0xFF6FD67A;FAILURE=0xFFFF7373;SELECTED=0xFF1D2A3E;HOVER=0x22FFFFFF;DANGER=0xFF241616;DISABLED=0xFF141516;DISABLED_TEXT=0xFF5C6168;ACTIVE=0xFF2A4468;LIGHT=WaypointsMenu.TITLE;LINE=WaypointsMenu.LINE;break;
+   default:
+    accent=0xFF6FA8E8;BACKGROUND=0xD60B0E13;PANEL=0xF20E1116;RAISED=0xFF1C2026;BORDER=0xFF343A43;TEXT=0xFFF2F4F7;SECONDARY=0xFF8B929C;SUCCESS=0xFF55FF55;FAILURE=0xFFFF5555;SELECTED=0xFF1E3E66;HOVER=0x33FFFFFF;DANGER=0xFF3A1C22;DISABLED=0xFF14171C;DISABLED_TEXT=0xFF555B64;ACTIVE=0xFF2C5C96;LIGHT=0xFF6FA8E8;LINE=0xFF3A414B;
+  }
  }
+ public static Appearance style(){return style;}
  public static int alpha(int color,double opacity){return ((int)Math.round(Math.max(0,Math.min(1,opacity))*255)<<24)|(color&0xFFFFFF);}
- public static boolean vanilla(){return ThemeManager.local().current().appearance==ThemeManager.Appearance.VANILLA;}
- public static int accent(){return vanilla()?0xFFFFFFA0:ThemeManager.local().current().accent;}
- public static void accent(int color)throws java.io.IOException{ThemeManager.local().set(ThemeManager.local().current().accent(color));ThemeManager.local().flush();refresh();}
+ /** The file explorer look: dark, with blue selections and its own library. */
+ public static boolean explorer(){return style==Appearance.EXPLORER;}
+ /** The look of a waypoint manager: near-black, thin grey frames, blue headings and colored switches. */
+ public static boolean waypoints(){return style==Appearance.WAYPOINTS;}
+ /** Styles written with the Minecraft font. The others use Inter. */
+ public static boolean pixel(){return style==Appearance.EXPLORER||style==Appearance.WAYPOINTS||style==Appearance.INVENTORY||style==Appearance.CLASSIC;}
+ /** Dark text on light surfaces. */
+ public static boolean light(){return light;}
+ /** Corner radius of buttons and panels. */
+ public static int radius(){return style==Appearance.FROST||style==Appearance.PAPER?7:style==Appearance.MIDNIGHT?8:0;}
+ public static int accent(){return accent;}
  public static int blend(int color,int target,double amount){int r=(int)(((color>>16)&255)*(1-amount)+((target>>16)&255)*amount),g=(int)(((color>>8)&255)*(1-amount)+((target>>8)&255)*amount),b=(int)((color&255)*(1-amount)+(target&255)*amount);return 0xFF000000|(r<<16)|(g<<8)|b;}
  private static double linear(int value){double v=value/255.0;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4);}
+ /** A chosen color made dark enough to be read on a light page. */
+ private static int ink(int color){for(int i=0;i<20&&.2126*linear((color>>16)&255)+.7152*linear((color>>8)&255)+.0722*linear(color&255)>.17;i++)color=blend(color,0xFF000000,.1);return color;}
  public static int onAccent(int color){double luminance=.2126*linear((color>>16)&255)+.7152*linear((color>>8)&255)+.0722*linear(color&255);return luminance>.179?0xFF111824:0xFFFFFFFF;}
  private UiTheme(){}
 }

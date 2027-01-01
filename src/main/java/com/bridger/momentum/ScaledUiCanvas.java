@@ -8,6 +8,7 @@ public final class ScaledUiCanvas implements UiCanvas {
     public void pixelImage(java.awt.image.BufferedImage image,double px,double py,double width,double height,int tint){parent.pixelImage(image,x+px*scale,y+py*scale,width*scale,height*scale,tint);}
     public void image(java.awt.image.BufferedImage image,double px,double py,double width,double height,int tint){parent.image(image,x+px*scale,y+py*scale,width*scale,height*scale,tint);}
     public void texturedPolygon(double[] px,double[] py,String texture,int tint){double[] a=new double[px.length],b=new double[py.length];for(int i=0;i<a.length;i++){a[i]=x+px[i]*scale;b[i]=y+py[i]*scale;}parent.texturedPolygon(a,b,texture,tint);}
+    public void sprite(String texture,double u0,double v0,double u1,double v1,double a,double b,double w,double h,int tint){parent.sprite(texture,u0,v0,u1,v1,x+a*scale,y+b*scale,w*scale,h*scale,tint);}
     public float pixelDensity(){return parent.pixelDensity()*scale;}
     public void roundedRect(double a,double b,double w,double h,double radius,int color){parent.roundedRect(x+a*scale,y+b*scale,w*scale,h*scale,radius*scale,color);}
     public void glassRect(double a,double b,double w,double h,double radius,int fill,int border,float reflection){parent.glassRect(x+a*scale,y+b*scale,w*scale,h*scale,radius*scale,fill,border,reflection);}

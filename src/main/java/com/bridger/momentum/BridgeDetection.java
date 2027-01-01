@@ -19,24 +19,23 @@ public final class BridgeDetection {
         return String.format(Locale.US, "%.2f Flat", duration);
     }
 
-    public static String lateLabel(int jumpIndex, int openingTicks, int elapsedTicks,
-            double fromX, double fromY, double fromZ, double toX, double toY, double toZ,
-            boolean xAxis, boolean placements) {
-        if (jumpIndex != 1 || elapsedTicks != 9 || !placements) return null;
-        if (openingTicks != 3) return null;
-        if (Math.abs((toY - fromY) - 1.0) > 0.12) return null;
-        double from = xAxis ? fromX : fromZ, to = xAxis ? toX : toZ;
-        double lateral = xAxis ? toZ - fromZ : toX - fromX;
-        // Three axial block columns and one block up distinguish a late opening
-        // from a two-column tap speed. Floor is deliberate for negative axes.
-        if (Math.abs(Math.floor(to) - Math.floor(from)) != 3 || Math.abs(lateral) > 1.0) return null;
-        return "5b Late";
+    /**
+     * A late opens with a jump made facing backwards: one block up but only about
+     * two blocks forward, where a speed covers about three. The bridge then spans
+     * five or six columns, however many blocks were placed.
+     */
+    public static String lateLabel(int jumpIndex, int ticks, double distance, double rise, int length) {
+        if (jumpIndex != 1 || (ticks != 9 && ticks != 10) || Math.abs(rise - 1.0) > 0.12) return null;
+        if (Math.abs(distance) < 1.5 || Math.abs(distance) > 2.5) return null;
+        return length == 5 ? "5b Late" : length == 6 ? "6b Late" : null;
     }
 
-    public static String speedTellyLabel(int ticks,double fromX,double fromY,double fromZ,double toX,double toY,double toZ,boolean xAxis,boolean placements){
-        if((ticks!=9&&ticks!=10)||!placements||Math.abs((toY-fromY)-1.0)>.12)return null;
-        double from=xAxis?fromX:fromZ,to=xAxis?toX:toZ,lateral=xAxis?toZ-fromZ:toX-fromX;
-        if(Math.abs(Math.floor(to)-Math.floor(from))!=4||Math.abs(lateral)>1.0)return null;
-        return ticks==9?"4b Tap Speed":"4b Hold Speed";
+    /**
+     * A regular speed moves the bridge end by three columns (five blocks), a 4b
+     * speed by four (six blocks). See {@link PlacementEvidence#advance}.
+     */
+    public static String speedTellyLabel(int ticks, double fromY, double toY, int columns) {
+        if ((ticks != 9 && ticks != 10) || columns != 4 || Math.abs((toY - fromY) - 1.0) > 0.12) return null;
+        return ticks == 9 ? "4b Tap Speed" : "4b Hold Speed";
     }
 }

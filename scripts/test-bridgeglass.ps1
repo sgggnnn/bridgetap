@@ -1,7 +1,7 @@
 param(
  [string]$JavaHome=$env:JAVA_HOME,
  [string]$RuntimeJavaHome=$JavaHome,
- [string]$Jar='build/libs/BridgeTap-1.11.0-dev.3-OneClient.jar',
+ [string]$Jar='build/libs/BridgeTap-1.11.0-OneClient.jar',
  [Parameter(Mandatory=$true)][string]$Minecraft,
  [string]$Natives='build/menu-gl-natives',
  [switch]$SkipGpu
@@ -15,10 +15,10 @@ $gson=Get-ChildItem (Join-Path $root 'build/gradle-bootstrap/libraries/com/googl
 $work=Join-Path $root ('build/bridgeglass-qa-'+[guid]::NewGuid().ToString('N'))
 $classes=Join-Path $work 'classes'
 New-Item -ItemType Directory -Force $classes | Out-Null
-$sources=@('tests/BridgeGlassRegression.java','tests/ui/UiPreview.java','tests/ui/OverlaySourcePreview.java','tests/ui/WorkspaceLayoutRegression.java','tests/OverlaySelectionRegression.java','tests/ui/ReplayBrowserPreview.java','tests/ui/BridgeGlassOpenGLSmoke.java','tests/ui/BridgeGlassVisualPreview.java') | ForEach-Object {Join-Path $root $_}
+$sources=@('tests/BridgeGlassRegression.java','tests/ui/UiPreview.java','tests/ui/OverlaySourcePreview.java','tests/ui/BlockPagesPreview.java','tests/ui/WorkspaceLayoutRegression.java','tests/OverlaySelectionRegression.java','tests/ui/ReplayBrowserPreview.java','tests/ui/MenuBarPreview.java','tests/ui/BridgeGlassOpenGLSmoke.java','tests/ui/BridgeGlassVisualPreview.java') | ForEach-Object {Join-Path $root $_}
 & "$JavaHome/bin/javac.exe" --release 8 -proc:none -encoding UTF-8 -cp "$artifact;$deps;$forge;$gson" -d $classes $sources
 if($LASTEXITCODE){throw 'BridgeGlass test compilation failed'}
-$tests=@('BridgeGlassRegression','ReplayBrowserPreview','OverlaySourcePreview','WorkspaceLayoutRegression','com.bridger.momentum.OverlaySelectionRegression')
+$tests=@('BridgeGlassRegression','ReplayBrowserPreview','MenuBarPreview','OverlaySourcePreview','BlockPagesPreview','WorkspaceLayoutRegression','com.bridger.momentum.OverlaySelectionRegression')
 if(-not $SkipGpu){$tests+=@('com.bridger.momentum.BridgeGlassOpenGLSmoke','com.bridger.momentum.BridgeGlassVisualPreview')}
 $nativePath=if([IO.Path]::IsPathRooted($Natives)){$Natives}else{Join-Path $root $Natives}
 if(-not $SkipGpu -and -not(Test-Path -LiteralPath $nativePath)){throw 'Pass -Natives with existing Minecraft LWJGL 2 native libraries, or use -SkipGpu.'}

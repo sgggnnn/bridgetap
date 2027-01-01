@@ -4,9 +4,9 @@ Available in **BridgeTap 1.8.0**, for Minecraft 1.8.9.
 
 ## Replay storage and large libraries
 
-Automatic server-folder classification no longer saves every recording to disk. By default, only the latest **10 recent runs** stay in memory; click **Save replay** or favorite/rename/import a replay to keep it permanently. Recent-only runs disappear when Minecraft closes.
+Automatic server-folder classification no longer saves every recording to disk. The latest **100 recent runs** are kept in `config/bridgetap/recent` by default; save, pin, rename or import a replay to keep it permanently. You can choose the exact number, turn automatic deletion off, or keep recent runs in memory only.
 
-Open **Replay files > Tools > Replay storage / auto-save**, or OneClient's Replay storage button. Optional auto-save can keep only successful runs or all runs, with a configurable limit of 25-500 automatic recordings (default 100). Excess automatic recordings are moved to an archive. Manual saves, favorites, imports and older recordings without an explicit unprotected flag are excluded.
+Open **Storage** in the replay library, **Settings > Replays > Storage and auto-save**, or OneClient's Replay storage button. Optional auto-save can keep only successful runs or all runs, with an exact limit of 1 to 100000 automatic recordings (default 100). Excess automatic recordings are moved to an archive, unless archiving is turned off. Manual saves, favorites, imports and older recordings without an explicit unprotected flag are excluded.
 
 For an existing oversized library, click **Archive older automatic replays**. This runs in the background and moves unprotected automatic metadata/recording pairs under `config/bridgetap/automatic-replay-archive`. Nothing is deleted. **Open archive** opens that directory. To restore after restarting, close the game and move a pair of `.properties` / `.btr` files back into `config/bridgetap/saved`, then use Refresh. A manual save of a just-archived run also restores and protects it during the same session.
 
@@ -16,7 +16,7 @@ Library metadata loads in the background and stays cached. Rendering does not re
 
 Forge now registers BridgeTap shortcuts during pre-initialization, before Forge reloads game options. The shared late-registration fallback also restores BridgeTap's saved codes from the active game's `options.txt`, including mouse bindings and unbound shortcuts. It does not reload or reset other game options.
 
-Open **BridgeTap Settings > Keybind profiles**, or the OneClient **Tools > Keybind profiles** button. Set up your Minecraft/mod controls, enter a profile name, and click **Save current as new**. Select a saved profile to apply, rename, replace its saved keys or delete it. Renaming preserves the original saved keybindings.
+Open **Settings > Controls**, or the OneClient **Tools > Keybind profiles** button. Set up your Minecraft/mod controls, enter a profile name, and click **Save current as new**. Select a saved profile to apply, rename, replace its saved keys or delete it. Renaming preserves the original saved keybindings.
 
 In **Minecraft Options > Controls > BridgeTap**, bind **Next keybind profile**. It starts unbound and cycles saved profiles in list order when no screen is open. Switching applies and saves game settings immediately; it does not generate timed input or gameplay actions. The cycle shortcut itself stays unchanged across profiles. Up to 50 profiles are stored locally.
 
@@ -28,21 +28,21 @@ The microphone uses a bounded 65-second PCM ring. Saving a clip trims it to the 
 
 ## Placed blocks, held items and 26.2
 
-**Tools > Block appearance** changes the client rendering of your own placed blocks. The selected construction block also appears in the hand and hotbar, while the actual inventory stack, item count, server block and collisions remain unchanged. Only locally initiated placement sounds are substituted; sounds made by other players are preserved.
+**Islands & blocks > Placed blocks** changes the client rendering of your own placed blocks. The selected construction block also appears in the hand and hotbar, while the actual inventory stack, item count, server block and collisions remain unchanged. Only locally initiated placement sounds are substituted; sounds made by other players are preserved.
 
-Click **Download 26.2** once, or **Import local JAR** to select an existing Minecraft Java 26.2 client archive. BridgeTap downloads the official client resource archive, verifies its published SHA-1 and size (for downloads), and caches it under `config/bridgetap/modern-blocks`. Minecraft code from this archive is never loaded or executed, and no Mojang assets are distributed inside the mod. After the import, search for entries beginning with **modern:**. Applying an appearance reloads textures once.
+In **Placed blocks**, click **Download** once, or **Import a JAR** to select an existing Minecraft Java 26.2 client archive. BridgeTap downloads the official client resource archive, verifies its published SHA-1 and size (for downloads), and caches it under `config/bridgetap/modern-blocks`. Minecraft code from this archive is never loaded or executed, and no Mojang assets are distributed inside the mod. After the import, the new blocks appear in the grid; choose **Only 26.2** to see nothing else. Choosing one of them reloads textures once.
 
 ## Island materials and Bastion
 
-In **Island library**, select an island and open **Materials**. Choose one of its
-current materials on the left, search for a replacement in the middle, then use
-**Replace material**. Repeat for other materials and choose **Save as new island**.
+In **Islands & blocks**, select an island and open **Materials**. Click one of its
+blocks on the left, then click its replacement in the grid. The island changes at
+once; **Undo** goes back one step. Repeat for other blocks and choose **Save as new island**.
 The original stays in the library. Geometry, attachment points and start/finish
 roles are preserved; modern block keys survive `.btisland` export/import and
 copying a placed island with the selection editor.
 
-Use **Download 26.2** or **Import local JAR** in this screen before choosing
-`modern:` materials. Recipients of a shared modern island need the same resource
+Import Minecraft 26.2 in **Placed blocks** before choosing
+its blocks. Recipients of a shared modern island need the same resource
 import. These are client-side decorative models, with no new server blocks or
 collisions. Modern blocks use the catalog's representative block state; special
 models may use a cube approximation in the 1.8.9 renderer.
@@ -73,15 +73,15 @@ The Replay Tools menu is now a four-section screen: selected replay, islands/app
 
 ### Creation guide and previews
 
-Open **Settings > Guide** or **Tools > Guide** for the complete in-game walkthrough. Choose a card in the lesson gallery. Each lesson has an animated, rotatable 3D diorama with a four-step timeline. Drag the scene to rotate it, scroll to zoom, press Space to pause/play, or click a step/timeline to seek. Replay restarts the demonstration; Try it opens the relevant feature. Escape returns to the gallery. Scenes are simplified local illustrations, not recordings or live-world edits; they do not use Create code or assets.
+Open the **Guide** tab for the complete in-game walkthrough. Choose a card in the lesson gallery. Each lesson has an animated, rotatable 3D diorama with a four-step timeline. Drag the scene to rotate it, scroll to zoom, press Space to pause/play, or click a step/timeline to seek. Replay restarts the demonstration; Try it opens the relevant feature. Escape returns to the gallery. Scenes are simplified local illustrations, not recordings or live-world edits; they do not use Create code or assets.
 
 Settings now groups controls in HUD & layout, Detection, Replay, Visuals, and Tools & support. Menus use an antialiased system sans-serif atlas generated once, translucent surfaces and orange accents. The in-game coordinate HUD and the resource pack manager keep their own fonts.
 
 BridgeTap no longer injects recursive pack discovery or folder-name prefixes into Minecraft's resource-pack repository. The native/OneClient pack manager keeps control of ordering and folder navigation; no pack files or selected-pack priority are rewritten. Restart once after installing this fix to discard the previous repository mixins.
 
-In **Island library > Materials**, the current island and proposed replacement are shown side by side in an isometric preview. Changing the source material, replacement or variant updates the preview before you commit. **View: Top** switches to the surface palette. **Preview in world** shows actual Minecraft models/textures; the compact 3D menu preview uses representative material colors.
+In **Islands & blocks > Materials**, the island is shown in 3D and updates with each change. Click **3D** to see it from above. **Preview in world** shows the actual Minecraft models and textures.
 
-**Custom sky overlays** keeps folders on the left, packs in the middle and generator settings on the right. Click a folder to browse its contents; use Parent folder to go back. Search covers all folders and shows the containing folder below each result. Folder browsing does not move files or change active resource packs.
+**Sky** and **Sandstone** show a card with a real picture for each pack that has one. Choose a folder in the list, or search all of them. Browsing does not move files or change active resource packs.
 
 ### Generated sky folder
 

@@ -20,7 +20,7 @@ public final class ServerPresets {
             if(IslandOverlay.enabled()){done=true;return;}
             if(!IslandStartAnchors.available())return;
             for(IslandPresets.Preset preset:IslandPresets.local().list())if(preset.id.equals(id)){
-                applying=true;try{IslandOverlay.applyPreset(preset.template(),preset.layout);}finally{applying=false;}
+                applying=true;try{if(!IslandToggle.local().hidden())IslandOverlay.applyPreset(preset.template(),preset.layout);}finally{applying=false;}
                 PresetServers.Appearance appearance=bindings().appearance(address());if(appearance!=null)PlacementAppearance.apply(appearance.block,appearance.variant,appearance.enabled);
                 done=true;mc.f_28396371.m_83523863(new C_69136080("\u00a7b[BridgeTap] \u00a7fServer preset: "+preset.name));return;
             }

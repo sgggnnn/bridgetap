@@ -1,6 +1,6 @@
 # Failed bridge display
 
-Open **Settings > Failed bridges**, or the native OneClient HUD category's **Failed bridge display** button.
+Open **Settings > Replays > Failed bridge display**, or the native OneClient HUD category's **Failed bridge display** button.
 
 - **Show all failed bridge information** keeps the existing failed-run HUD/chat behavior.
 - **Hide failed bridges** hides the coordinate HUD once a run fails and suppresses its end-of-run BridgeTap chat output.

@@ -18,6 +18,11 @@ public class RunHistory {
   public void observeMeasurement(ServerMode.Measurement measured){if(measured!=null&&measured.available&&ServerMode.detect(server,measured)!=ServerMode.Mode.UNKNOWN)modeMeasurement=measured;}
   public boolean modeReady(){return modeMeasurement!=null;}
   void observeMode(ReplayData data){ServerMode.Measurement measured=ServerMode.measure(data);if(modeMeasurement==null||mode()==ServerMode.Mode.UNKNOWN||ServerMode.detect(server,measured)!=ServerMode.Mode.UNKNOWN)modeMeasurement=measured;}
+  /** Placed blocks, or -1 until the recording has been read, or -2 without a recording. */
+  private volatile int blocks=-1;
+  public int blocks(){return blocks;}
+  private volatile ReplayCoordinates coordinates;
+  public ReplayCoordinates coordinates(){ReplayCoordinates value=coordinates;if(value==null)coordinates=value=new ReplayCoordinates(details);return value;}
   private String name="";
   private boolean protectedSave;
   public boolean isProtected(){return protectedSave;}
@@ -42,11 +47,25 @@ public class RunHistory {
    this.details=Collections.unmodifiableList(new ArrayList<>(details));
    this.replay=replay;
    this.server=validServer(server);if(!ServerMode.mcplay(this.server))modeMeasurement=ServerMode.UNAVAILABLE;else if(replay!=null)observeMode(replay);
+   if(replay!=null)blocks=placed(replay);
   }
+  private static int placed(ReplayData data){int count=0;for(ReplayData.Block block:data.blocks)if(block.placed&&block.id>0)count++;return count;}
+  /** The same run without its recording, which stays readable from disk. */
+  private Run light(){Run run=new Run(id,status,time,jumps,axis,created,details,null,server);run.name=name;run.protectedSave=protectedSave;run.imported=imported;run.modeMeasurement=modeMeasurement;run.blocks=blocks;return run;}
  }
  private static final java.util.concurrent.ExecutorService MODE_WORKER=java.util.concurrent.Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"BridgeTap replay mode index");t.setDaemon(true);return t;});
  private final java.util.concurrent.ConcurrentMap<String,java.util.concurrent.CompletableFuture<ServerMode.Measurement>> modeIndex=new java.util.concurrent.ConcurrentHashMap<>();
  public void indexModes(Collection<Run> runs){int budget=8;for(Run run:runs)if(!run.modeReady()){if(budget--<=0||modeIndex.size()>=16)break;modeIndex.computeIfAbsent(run.id,id->java.util.concurrent.CompletableFuture.supplyAsync(()->{try{return ServerMode.measure(replay(run));}catch(IOException|RuntimeException error){return ServerMode.UNAVAILABLE;}},MODE_WORKER)).thenAccept(measurement->{run.modeMeasurement=measurement;modeIndex.remove(run.id);});}}
+ private final Map<String,Integer> blockCounts=new java.util.concurrent.ConcurrentHashMap<>();
+ private final Set<String> blockQueue=java.util.concurrent.ConcurrentHashMap.newKeySet();
+ /** Count placed blocks in the background, a few recordings at a time. */
+ public void indexBlocks(Collection<Run> runs){
+  for(Run run:runs){
+   if(run.blocks!=-1)continue;Integer known=blockCounts.get(run.id);if(known!=null){run.blocks=known;continue;}
+   if(blockQueue.size()>=24)break;if(!blockQueue.add(run.id))continue;
+   MODE_WORKER.execute(()->{int count=-2;try{ReplayData data=replay(run);if(data!=null)count=Run.placed(data);}catch(IOException|RuntimeException unreadable){}run.blocks=count;blockCounts.put(run.id,count);blockQueue.remove(run.id);});
+  }
+ }
  private final java.util.concurrent.atomic.AtomicLong metadataRevision=new java.util.concurrent.atomic.AtomicLong();
  private final java.util.concurrent.atomic.AtomicBoolean loadingSaved=new java.util.concurrent.atomic.AtomicBoolean();
  private volatile List<Run> cachedSaved=Collections.emptyList();private volatile long cachedRevision=-1,catalogVersion;private volatile String catalogError="";
@@ -61,6 +80,56 @@ public class RunHistory {
 
  private final Path folder;
  private final List<Run> recent=new ArrayList<>();
+ /** Only the newest recordings stay in memory once their files are on disk. */
+ private static final int LOADED_RECENT=10;
+ private int recentLimit=10;private boolean recentDisk,recentLoaded;
+ private final Set<String> recentFiles=new HashSet<>();
+ private final Queue<String> evicted=new java.util.concurrent.ConcurrentLinkedQueue<>();
+ public Path recentFolder(){return folder.toAbsolutePath().normalize().resolveSibling("recent");}
+ /** A limit of 0 keeps every recent run. File work waits for syncRecent, off the game thread. */
+ public void recentPolicy(int limit,boolean disk){if(limit<0)throw new IllegalArgumentException("Negative recent limit");synchronized(recent){recentLimit=limit;recentDisk=disk;trimRecent();}catalogVersion++;}
+ private void trimRecent(){while(recentLimit>0&&recent.size()>recentLimit)evicted.add(recent.remove(recent.size()-1).id);}
+ /** Load, write and trim the recent files. Runs that cannot be written stay in memory. */
+ public synchronized void syncRecent()throws IOException{
+  boolean disk;synchronized(recent){disk=recentDisk;}
+  if(disk){
+   if(!recentLoaded){loadRecent();recentLoaded=true;catalogVersion++;}
+   for(Run run:recent())if(!recentFiles.contains(run.id)&&!run.imported){writeRecent(run);recentFiles.add(run.id);}
+   synchronized(recent){for(int i=LOADED_RECENT;i<recent.size();i++){Run run=recent.get(i);if(run.replay!=null&&recentFiles.contains(run.id))recent.set(i,run.light());}}
+  }
+  deleteEvicted();
+ }
+ private void loadRecent()throws IOException{
+  if(!Files.isDirectory(recentFolder()))return;List<Run> found=new ArrayList<>();
+  try(DirectoryStream<Path> files=Files.newDirectoryStream(recentFolder(),"*.properties")){
+   for(Path file:files){
+    // A saved copy holds the current name and protection.
+    Path saved=folder.resolve(file.getFileName().toString());Path source=Files.isRegularFile(saved)?saved:file;
+    try(InputStream in=Files.newInputStream(source)){if(Files.size(source)>1024*1024)continue;Properties p=new Properties();p.load(in);Run run=parse(p,null);if(file.getFileName().toString().equals(run.id+".properties")){found.add(run);recentFiles.add(run.id);}}
+    catch(NoSuchFileException removed){continue;}catch(IllegalArgumentException|NullPointerException ex){System.err.println("[BridgeTap] Invalid recent run: "+file);}
+   }
+  }
+  synchronized(recent){Set<String> known=new HashSet<>();for(Run run:recent)known.add(run.id);for(Run run:found)if(known.add(run.id))recent.add(run);recent.sort((a,b)->Long.compare(b.created,a.created));trimRecent();}
+ }
+ private void writeRecent(Run run)throws IOException{
+  UUID.fromString(run.id);Path target=recentFolder();Files.createDirectories(target);Path data=target.resolve(run.id+".btr");
+  if(run.replay!=null){Files.deleteIfExists(data);run.replay.write(data);}
+  Path temp=Files.createTempFile(target,"recent-",".tmp");
+  try{try(OutputStream out=Files.newOutputStream(temp)){fileMetadata(run).store(out,"BridgeTap recent run");}Files.move(temp,target.resolve(run.id+".properties"),StandardCopyOption.REPLACE_EXISTING);}finally{Files.deleteIfExists(temp);}
+ }
+ private void deleteEvicted()throws IOException{
+  Set<String> kept=new HashSet<>();for(Run run:recent())kept.add(run.id);
+  for(String id;(id=evicted.peek())!=null;evicted.poll()){
+   if(kept.contains(id)||!recentFiles.contains(id))continue;UUID.fromString(id);
+   Files.deleteIfExists(recentFolder().resolve(id+".properties"));Files.deleteIfExists(recentFolder().resolve(id+".btr"));recentFiles.remove(id);
+  }
+ }
+ private void forgetRecent(Set<String> ids){synchronized(recent){recent.removeIf(run->ids.contains(run.id));}evicted.addAll(ids);}
+ /** Folder that holds the recording, for the file manager. */
+ public Path recordingFolder(Run run){return Files.isRegularFile(folder.resolve(run.id+".properties"))||!recentFiles(run)?folder:recentFolder();}
+ private boolean recentFiles(Run run){return Files.isRegularFile(recentFolder().resolve(run.id+".properties"));}
+ public long recordingBytes(Run run){Path file=recording(run.id);try{return Files.isRegularFile(file)?Files.size(file):0;}catch(IOException removed){return 0;}}
+ private Path recording(String id){Path file=folder.resolve(id+".btr");return Files.isRegularFile(file)?file:recentFolder().resolve(id+".btr");}
  private volatile Set<String> favorites;
  private final Map<String,Path> archivedLocations=new java.util.concurrent.ConcurrentHashMap<>();
  public RunHistory(Path folder) {this.folder=folder;}
@@ -72,7 +141,7 @@ public class RunHistory {
  }
  public void add(String status,double time,int jumps,String axis,List<String> details,ReplayData replay,String server) {
   synchronized(recent){recent.add(0,new Run(UUID.randomUUID().toString(),status,time,jumps,axis,System.currentTimeMillis(),details,replay,server));
-  if(recent.size()>10) recent.remove(10);}
+  trimRecent();}
  }
  public List<Run> recent(){synchronized(recent){return Collections.unmodifiableList(new ArrayList<>(recent));}}
  public List<Run> saved() throws IOException {
@@ -93,7 +162,7 @@ public class RunHistory {
  }
  public void saveAutomatic(Run run)throws IOException{save(run,false);}
  private synchronized void save(Run run,boolean protect)throws IOException{
-  boolean previous=run.protectedSave;try{writeSaved(run,protect);metadataChanged();}catch(IOException|RuntimeException ex){run.protectedSave=previous;throw ex;}
+  boolean previous=run.protectedSave;try{writeSaved(run,protect);if(protect)synchronized(recent){for(Run copy:recent)if(copy.id.equals(run.id))copy.protectedSave=true;}metadataChanged();}catch(IOException|RuntimeException ex){run.protectedSave=previous;throw ex;}
  }
  private void writeSaved(Run run,boolean protect)throws IOException{
   UUID.fromString(run.id);
@@ -102,12 +171,12 @@ public class RunHistory {
 
   if(Files.exists(dest)){if(protect&&!run.protectedSave){Properties p=new Properties();try(InputStream in=Files.newInputStream(dest)){p.load(in);}p.setProperty("protected","true");Path temp=Files.createTempFile(folder,"protect-",".tmp");try{try(OutputStream out=Files.newOutputStream(temp)){p.store(out,"BridgeTap protected replay");}Files.move(temp,dest,StandardCopyOption.REPLACE_EXISTING);run.protectedSave=true;}finally{Files.deleteIfExists(temp);}}return;}
   run.protectedSave=protect;
-  Properties p=metadata(run);
+  Properties p=fileMetadata(run);
   Path replayFile=folder.resolve(run.id+".btr");
   if(run.replay!=null){
    Files.deleteIfExists(replayFile);
    run.replay.write(replayFile);
-  }
+  }else{Path kept=recentFolder().resolve(run.id+".btr");if(Files.isRegularFile(kept)&&!Files.exists(replayFile))Files.copy(kept,replayFile);}
   try(OutputStream out=Files.newOutputStream(dest,StandardOpenOption.CREATE_NEW,StandardOpenOption.WRITE)){p.store(out,"BridgeTap run summary and replay");}
  }
  public static String validName(String name){
@@ -116,6 +185,7 @@ public class RunHistory {
   return value;
  }
  private static String validServer(String server){if(server==null||server.length()>255)throw new IllegalArgumentException("Invalid server address");for(int i=0;i<server.length();i++)if(server.charAt(i)<32||server.charAt(i)==127||server.charAt(i)=='\u00a7')throw new IllegalArgumentException("Invalid server address");return server.trim();}
+ private static Properties fileMetadata(Run run){Properties p=metadata(run);if(run.blocks>=0)p.setProperty("blocks",String.valueOf(run.blocks));return p;}
  static Properties metadata(Run run){
   Properties p=new Properties();p.setProperty("id",run.id);p.setProperty("status",run.status);p.setProperty("time",String.valueOf(run.time));p.setProperty("jumps",String.valueOf(run.jumps));p.setProperty("axis",run.axis);p.setProperty("created",String.valueOf(run.created));p.setProperty("count",String.valueOf(run.details.size()));p.setProperty("name",run.name);
   if(run.modeReady()){p.setProperty("mode.version","3");p.setProperty("mode",run.mode().name());p.setProperty("mode.measured",String.valueOf(run.modeMeasurement.available));if(run.modeMeasurement.available){p.setProperty("mode.gap",String.valueOf(run.modeMeasurement.gap));p.setProperty("mode.rise",String.valueOf(run.modeMeasurement.rise));}}
@@ -126,10 +196,12 @@ public class RunHistory {
   double time=Double.parseDouble(p.getProperty("time"));int jumps=Integer.parseInt(p.getProperty("jumps")),count=Integer.parseInt(p.getProperty("count","0"));long created=Long.parseLong(p.getProperty("created"));
   if((!"SUCCESS".equals(status)&&!"FAILED".equals(status))||(!"X".equals(axis)&&!"Z".equals(axis))||!Double.isFinite(time)||time<0||jumps<0||jumps>1000000||created<0||count<0||count>2000)throw new IllegalArgumentException("Invalid replay metadata");
   List<String> details=new ArrayList<>();for(int i=0;i<count;i++)details.add(p.getProperty("line."+i,"").replace("No Gay","No Gain"));
-  Run run=new Run(id,status,time,jumps,axis,created,details,replay,p.getProperty("server",""));run.name=validName(p.getProperty("name",""));run.protectedSave=!p.getProperty("protected","true").equals("false");run.imported=Boolean.parseBoolean(p.getProperty("imported","false"));if((run.modeMeasurement==null||run.mode()==ServerMode.Mode.UNKNOWN)&&("3".equals(p.getProperty("mode.version"))||"2".equals(p.getProperty("mode.version"))&&Boolean.parseBoolean(p.getProperty("mode.measured","false")))){try{run.modeMeasurement=Boolean.parseBoolean(p.getProperty("mode.measured","false"))?new ServerMode.Measurement(true,Double.parseDouble(p.getProperty("mode.gap")),Double.parseDouble(p.getProperty("mode.rise"))):ServerMode.UNAVAILABLE;}catch(IllegalArgumentException invalid){run.modeMeasurement=null;}}return run;
+  Run run=new Run(id,status,time,jumps,axis,created,details,replay,p.getProperty("server",""));run.name=validName(p.getProperty("name",""));run.protectedSave=!p.getProperty("protected","true").equals("false");run.imported=Boolean.parseBoolean(p.getProperty("imported","false"));if((run.modeMeasurement==null||run.mode()==ServerMode.Mode.UNKNOWN)&&("3".equals(p.getProperty("mode.version"))||"2".equals(p.getProperty("mode.version"))&&Boolean.parseBoolean(p.getProperty("mode.measured","false")))){try{run.modeMeasurement=Boolean.parseBoolean(p.getProperty("mode.measured","false"))?new ServerMode.Measurement(true,Double.parseDouble(p.getProperty("mode.gap")),Double.parseDouble(p.getProperty("mode.rise"))):ServerMode.UNAVAILABLE;}catch(IllegalArgumentException invalid){run.modeMeasurement=null;}}
+  if(replay==null)try{int blocks=Integer.parseInt(p.getProperty("blocks","-1"));if(blocks>=0&&blocks<=ReplayData.MAX_BLOCKS)run.blocks=blocks;}catch(NumberFormatException ignored){}
+  return run;
  }
  public synchronized void rename(Run run,String name)throws IOException{
-  String value=validName(name);save(run);Properties p=metadata(run);p.setProperty("name",value);
+  String value=validName(name);save(run);Properties p=fileMetadata(run);p.setProperty("name",value);
   Path temp=Files.createTempFile(folder,"rename-",".tmp");
   try{
    try(OutputStream out=Files.newOutputStream(temp)){p.store(out,"BridgeTap named replay");}
@@ -160,19 +232,19 @@ public class RunHistory {
   if(Files.exists(folder.resolve(id+".properties"))||recent().stream().anyMatch(r->r.id.equals(id))){
    Run copy=new Run(UUID.randomUUID().toString(),imported.status,imported.time,imported.jumps,imported.axis,imported.created,imported.details,imported.replay,imported.server);copy.name=imported.name;copy.observeMeasurement(imported.modeMeasurement);imported=copy;
   }
-  imported.imported=true;save(imported);synchronized(recent){recent.add(0,imported);if(recent.size()>10)recent.remove(10);}return imported;
+  imported.imported=true;save(imported);synchronized(recent){recent.add(0,imported);trimRecent();}return imported;
  }
  public ReplayData replay(Run run)throws IOException {
   if(run.replay!=null){run.observeMode(run.replay);return run.replay;}
   UUID.fromString(run.id);
-  Path file=folder.resolve(run.id+".btr");
+  Path file=recording(run.id);
   ReplayData data=Files.exists(file)?ReplayData.read(file):null;run.observeMode(data);return data;
  }
  public int deleteUnprotectedFailuresBefore(long cutoff)throws IOException{
   int deleted=0;Set<String> removed=new HashSet<>(),favorites=favoriteIds();
   for(Run run:saved())if(run.status.equals("FAILED")&&run.created<cutoff&&!run.isProtected()&&!run.isImported()&&!favorites.contains(run.id)){synchronized(this){
    Path metadata=folder.resolve(run.id+".properties"),recording=folder.resolve(run.id+".btr");if(!Files.isRegularFile(metadata))continue;Properties latest=new Properties();try(InputStream in=Files.newInputStream(metadata)){latest.load(in);}if(!"false".equals(latest.getProperty("protected","true"))||Boolean.parseBoolean(latest.getProperty("imported","false"))||isFavorite(run))continue;Files.deleteIfExists(recording);Files.deleteIfExists(metadata);removed.add(run.id);deleted++;
-  }}synchronized(recent){recent.removeIf(run->removed.contains(run.id));}if(deleted>0)metadataChanged();return deleted;
+  }}if(deleted>0)synchronized(this){forgetRecent(removed);deleteEvicted();metadataChanged();}return deleted;
  }
  public Path archiveFolder(){return folder.toAbsolutePath().normalize().getParent().resolve("automatic-replay-archive");}
  public int archiveAutomatic(int keep)throws IOException{
@@ -182,10 +254,12 @@ public class RunHistory {
    synchronized(this){Path metadata=root.resolve(run.id+".properties").normalize(),recording=root.resolve(run.id+".btr").normalize();if(!metadata.getParent().equals(root)||Files.isSymbolicLink(metadata)||Files.isSymbolicLink(recording)||!Files.isRegularFile(metadata))continue;Properties current=new Properties();try(InputStream in=Files.newInputStream(metadata)){current.load(in);}if(!"false".equals(current.getProperty("protected","true"))||Boolean.parseBoolean(current.getProperty("imported","false"))||isFavorite(run))continue;
     if(batch==null){Files.createDirectories(archive);batch=Files.createTempDirectory(archive,"batch-");}Path targetMeta=batch.resolve(metadata.getFileName()),targetReplay=batch.resolve(recording.getFileName());boolean recordingMoved=false;try{if(Files.isRegularFile(recording)){Files.move(recording,targetReplay);recordingMoved=true;}Files.move(metadata,targetMeta);}catch(IOException ex){if(recordingMoved)Files.move(targetReplay,recording);throw ex;}archivedLocations.put(run.id,batch);removed.add(run.id);moved++;
    }
-  }if(moved>0){synchronized(recent){recent.removeIf(run->removed.contains(run.id));}metadataChanged();}return moved;
+  }if(moved>0){
+   // Recent runs kept on disk own a separate copy, so archiving the library leaves them listed.
+   synchronized(recent){if(!recentDisk)recent.removeIf(run->removed.contains(run.id));}metadataChanged();}return moved;
  }
  public boolean hasReplay(Run run){
-  try{UUID.fromString(run.id);return run.replay!=null||Files.isRegularFile(folder.resolve(run.id+".btr"));}
+  try{UUID.fromString(run.id);return run.replay!=null||Files.isRegularFile(recording(run.id));}
   catch(IllegalArgumentException ex){return false;}
  }
  private synchronized Set<String> favoriteIds() throws IOException {

@@ -24,6 +24,15 @@ public final class OverlaySourcePreview {
    field("recolorEnabled").setBoolean(screen,true);field("recolorColor").setInt(screen,0x00FF00);update(screen,"previewChanged");awaitPreview(screen);
    OverlayRecolor.Preview colored=(OverlayRecolor.Preview)field("preview").get(screen);check(colored.colored.getRGB(0,0)==0xFF00FF00,"Recolor not applied by screen");check(colored.original==original.original,"Recolor reloaded original");
   }
+  // Folder list, search and color controls of the gallery.
+  Path zip=root.resolve("sky.zip");SkyOverlayScreen screen=new SkyOverlayScreen(null);List<SkyOverlayCreator.PackEntry> packs=(List<SkyOverlayCreator.PackEntry>)field("allPacks").get(screen);Map<File,Integer> inventory=new HashMap<>();
+  String[][] sources={{"\u00a7c[2sa] \u00a7lAurora.zip","Skies/Night"},{"Sunset.zip","Skies"},{"Root.zip",""},{"Coast.zip","Other"}};for(String[] source:sources){File file=root.resolve(source[0].replaceAll("\u00a7.","")).toFile();Files.copy(zip,file.toPath());packs.add(new SkyOverlayCreator.PackEntry(source[0],file,false,source[1]+"/"+source[0],source[1]));inventory.put(file,1);}
+  field("compatibleWork").set(screen,CompletableFuture.completedFuture(inventory));BufferedImage font;try(ZipFile z=new ZipFile(args[0])){font=ImageIO.read(z.getInputStream(z.getEntry("assets/minecraft/textures/font/ascii.png")));}screen.drawPreview(new UiPreview(font),-1,-1);
+  List<?> shown=(List<?>)field("filteredPacks").get(screen);check(shown.size()==4,"Some packs are missing");UiPreview.Labels.click(screen,font,"All folders");UiPreview.Labels.click(screen,font,"Skies");check(shown.size()==2,"A folder must show its packs and those of its subfolders");
+  field("search").set(screen,"coast");update(screen,"updateFolderView");check(shown.size()==1,"Search must cover every folder");field("search").set(screen,"");update(screen,"updateFolderView");check(field("overlayName").get(screen).equals("[2sa] Aurora [Sky]"),"The new pack keeps color codes in its name: "+field("overlayName").get(screen));
+  int[] color=UiPreview.Labels.find(screen,font,"Color");screen.clickPreview(color[0]+10,color[1]+20,0);check(field("recolorEnabled").getBoolean(screen)&&field("recolorColor").getInt(screen)==0xFFFFFF,"Single-click color selection failed");UiPreview.Labels.click(screen,font,"Keep original");check(!field("recolorEnabled").getBoolean(screen),"Keep original did not disable the color");
+  // The pictures of the cards are read on a worker.
+  for(int i=0;i<200&&!UiPreview.Labels.shows(screen,font,"Sunset");i++)Thread.sleep(10);screen.drawPreview(new UiPreview(font),-1,-1);
   System.out.println("PASS: actual sky/sandstone screens choose a compatible source, hide unrelated packs and show asynchronous recolors");
  }
 }

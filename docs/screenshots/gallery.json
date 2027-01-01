@@ -38,5 +38,37 @@
     "featured": false,
     "ordering": 4,
     "sha256": "d4149a5b4d97b227f630976e92e17f145b89e268921a59e53e446a7f0ff823fb"
+  },
+  {
+    "file": "menu-styles.jpg",
+    "title": "Eight menu styles",
+    "description": "BridgeTap 1.11.0: Slate, Carbon, Frost, Midnight, Paper, Inventory, Classic and Noir, shown on the replay library. Menu drawn by the mod's own code, outside the game.",
+    "featured": false,
+    "ordering": 5,
+    "sha256": "3fd14409b2acbb9ce93a9ea686d806696202caa2eb694be4593e024ae524b37a"
+  },
+  {
+    "file": "menu-light-dark.jpg",
+    "title": "Light and dark modes",
+    "description": "Frost, Midnight, Paper and Inventory each have a light and a dark mode, shown on the HUD settings. Menu drawn by the mod's own code, outside the game.",
+    "featured": false,
+    "ordering": 6,
+    "sha256": "ce19a217a73453639aed19dd915f4f02bfa2c12c6a07ee758f50d8183bb21d95"
+  },
+  {
+    "file": "placed-blocks.jpg",
+    "title": "Placed blocks",
+    "description": "Choose the look of the blocks you place from a grid of icons, with tabs, a search and a preview. Menu drawn by the mod's own code, outside the game.",
+    "featured": false,
+    "ordering": 7,
+    "sha256": "dda33ff79a72cf59c749551c2d0273b20a9001aa4a3bb18a8f6e5d64dcae2e4a"
+  },
+  {
+    "file": "islands-gallery.jpg",
+    "title": "Islands gallery",
+    "description": "Choose an island from a 3D gallery, then place it in one click. Menu drawn by the mod's own code, outside the game.",
+    "featured": false,
+    "ordering": 8,
+    "sha256": "33e4609bc4ce9f55f62dc55bff7d814cf6e84db9de2e072aeea33950eddf5cbf"
   }
 ]

@@ -7,6 +7,7 @@ import net.minecraft.unmapped.C_23708450;
 import net.minecraft.unmapped.C_37925375;
 import net.minecraft.unmapped.C_97866173;
 import net.minecraft.unmapped.C_43718703;
+import net.minecraft.unmapped.C_69136080;
 
 import java.util.List;
 import java.util.Locale;
@@ -100,7 +101,7 @@ public class BridgeHUD {
 
     private static C_23708450 settingsKey;
     private static C_23708450 layoutKey;
-    private static C_23708450 clipKey,profileKey;
+    private static C_23708450 clipKey,profileKey,islandKey;
     private static boolean keyBindingRegistered = false;
     private static long nextCleanup;
 
@@ -127,9 +128,11 @@ public class BridgeHUD {
         boolean layoutPressed = layoutKey.m_37810647();
         boolean clipPressed = clipKey.m_37810647();
         boolean profilePressed=profileKey.m_37810647();
+        boolean islandPressed=islandKey.m_37810647();
         ClipCapture.tick();
         if (mc.f_70816363 == null) {
             if(profilePressed&&mc.f_28396371!=null)KeybindProfilesScreen.cycle();
+            if(islandPressed&&mc.f_28396371!=null)mc.f_28396371.m_83523863(new C_69136080("\u00a7b[BridgeTap] \u00a7f"+IslandToggle.local().press()));
             if(clipPressed)ClipCapture.save();
             if (layoutPressed && ReplaySession.active()) mc.m_52715402(new BridgeLayoutScreen(null));
             else if (pressed) openSettings();
@@ -140,7 +143,7 @@ public class BridgeHUD {
         if(mc==null||mc.f_58088711==null||mc.f_25803373==null)return;
         if (!keyBindingRegistered) {
             C_23708450[] keys=BridgeKeyBindings.register(mc.f_58088711,mc.f_25803373.toPath().resolve("options.txt"));
-            settingsKey=keys[0];layoutKey=keys[1];clipKey=keys[2];profileKey=keys[3];keyBindingRegistered=true;
+            settingsKey=keys[0];layoutKey=keys[1];clipKey=keys[2];profileKey=keys[3];islandKey=keys[4];keyBindingRegistered=true;
         }
     }
 

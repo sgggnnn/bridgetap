@@ -22,9 +22,9 @@ public final class AttemptRandomizer {
  public static boolean blocks(){return blocks;}public static boolean islands(){return islands;}public static boolean reapply(){return reapply;}public static String status(){return status;}
  private static void save()throws IOException{Properties p=new Properties();p.setProperty("blocks",String.valueOf(blocks));p.setProperty("islands",String.valueOf(islands));p.setProperty("reapply",String.valueOf(reapply));p.setProperty("islandLibrary",kind);p.setProperty("blockSearch",search);Files.createDirectories(FILE.getParent());try(OutputStream out=Files.newOutputStream(FILE)){p.store(out,"Random appearances after completed attempts");}}
  public static void toggleBlocks(String filter)throws IOException{blocks=!blocks;search=filter;blockKeys=Collections.emptyList();save();status=blocks?"Random block changes after each completed attempt.":"Random block disabled.";}
- public static void toggleIslands(String library)throws IOException{islands=!islands;kind=library.equals("saved")?"saved":"defaults";islandFiles=Collections.emptyList();templates.clear();save();status=islands?"Random island changes after each completed attempt.":"Random island disabled.";}
+ public static void toggleIslands(String library)throws IOException{islands=!islands;if(islands)IslandToggle.local().resume();kind=library.equals("saved")?"saved":"defaults";islandFiles=Collections.emptyList();templates.clear();save();status=islands?"Random island changes after each completed attempt.":"Random island disabled.";}
  public static void toggleReapply()throws IOException{
-  reapply=!reapply;schedule.resetAuto();restorePending=reapply;restoreWait=0;
+  reapply=!reapply;if(reapply)IslandToggle.local().resume();schedule.resetAuto();restorePending=reapply;restoreWait=0;
   if(reapply&&IslandOverlay.enabled())placementConfirmed(IslandOverlay.activeTemplate(),IslandOverlay.libraryPath(),IslandOverlay.layout());
   save();status=reapply?"Remember this island after restarting and reapply when returning to the start.":"Automatic reapply disabled.";
  }
@@ -35,7 +35,7 @@ public final class AttemptRandomizer {
   schedule.completed(id,blocks,islands,reapply);
  }
  public static void placementConfirmed(IslandTemplate template,Path file,IslandLayout ignored){
-  if(ReplaySession.active())return;rememberedIsland=template;rememberedFile=file;restorePending=false;
+  if(ReplaySession.active())return;rememberedIsland=template;rememberedFile=file;restorePending=false;IslandToggle.local().placed(template,file);
   if(reapply)persist(ServerPresets.address(),template);
  }
  private static void persist(String server,IslandTemplate template){if(PresetServers.canonical(server).isEmpty())return;try{memory.remember(server,template);}catch(IOException ex){status="Could not remember island: "+ex.getMessage();}}
@@ -56,7 +56,8 @@ public final class AttemptRandomizer {
   if(restoreWorld!=mc.f_26407825||!restoreServer.equals(server)){restoreWorld=mc.f_26407825;restoreServer=server;restorePending=reapply;restoreWait=0;rememberedIsland=null;rememberedFile=null;schedule.reset();scheduleServer=server;}
   if(mc.f_26407825==null||mc.f_28396371==null||!BridgeConfig.modEnabled)return;
   if(restorePending&&IslandOverlay.enabled()&&!IslandOverlay.previewing())restorePending=false;
-  boolean restoreDue=restorePending&&reapply&&!server.isEmpty()&&++restoreWait>=40&&restoreWait%40==0;
+  boolean hidden=IslandToggle.local().hidden();
+  boolean restoreDue=restorePending&&reapply&&!hidden&&!server.isEmpty()&&++restoreWait>=40&&restoreWait%40==0;
   if(!scheduleServer.isEmpty()&&!scheduleServer.equals(PresetServers.canonical(ServerPresets.address()))){schedule.reset();scheduleServer="";return;}
   if((!schedule.pending()&&!restoreDue)||BridgeTracker.isBridging()||IslandOverlay.previewing()||mc.f_70816363!=null)return;
   C_57778754 p=mc.f_28396371;
@@ -72,8 +73,8 @@ public final class AttemptRandomizer {
    catch(IllegalArgumentException notReady){if(IslandOverlay.previewing())IslandOverlay.cancel();status="Auto reapply: "+notReady.getMessage();}
   }
   if(schedule.blocksPending()){schedule.consumeBlocks();if(blocks)try{randomBlock();}catch(Exception ex){status="Random block: "+ex.getMessage();}}
-  if(schedule.islandPending()){schedule.consumeIsland();if(islands)try{randomIsland();schedule.consumeReapply();}catch(Exception ex){status="Random island: "+ex.getMessage();}}
-  if(schedule.reapplyPending()){schedule.consumeReapply();if(reapply&&!IslandOverlay.enabled())try{reapplySaved();status="Missing island automatically applied after the completed attempt.";}catch(Exception ex){status="Auto reapply: "+ex.getMessage();}}
+  if(schedule.islandPending()){schedule.consumeIsland();if(islands&&!hidden)try{randomIsland();schedule.consumeReapply();}catch(Exception ex){status="Random island: "+ex.getMessage();}}
+  if(schedule.reapplyPending()){schedule.consumeReapply();if(reapply&&!hidden&&!IslandOverlay.enabled())try{reapplySaved();status="Missing island automatically applied after the completed attempt.";}catch(Exception ex){status="Auto reapply: "+ex.getMessage();}}
  }
  private static void randomBlock()throws IOException{
   if(blockKeys.isEmpty()){List<String> keys=new ArrayList<>();for(int i=1;i<4096;i++){C_81592558 b=C_81592558.m_64320102(i);if(b!=null&&C_81592558.m_63461719(b)==i)keys.add(C_81592558.f_83036452.m_55287479(b).toString());}keys.addAll(ModernAppearance.blocks());keys.removeIf(k->!k.toLowerCase(Locale.ROOT).contains(search.toLowerCase(Locale.ROOT)));blockKeys=keys;}

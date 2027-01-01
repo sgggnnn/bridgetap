@@ -25,7 +25,7 @@ public final class BridgeImportScreen extends BridgeScreen {
   button("Import from clipboard",20,64,266,28,idle,true,this::clipboard);button("Open imports",300,64,176,28,true,false,()->{try{message=BridgeFileActions.open(BridgeTracker.history().importsFolder());}catch(Exception ex){message="Could not open imports folder.";}});button("Refresh",490,64,122,28,idle,false,this::refresh);
   panel(20,112,442,324);panel(478,112,362,324);
   text("REPLAY FILES",38,132,ACCENT);
-  for(int i=page*7;i<Math.min(files.size(),page*7+7);i++){final Path file=files.get(i);button(file.getFileName().toString(),38,163+(i-page*7)*32,406,26,idle,false,()->read(file));}
+  for(int i=page*7;i<Math.min(files.size(),page*7+7);i++){final Path file=files.get(i);listItem(file.getFileName().toString(),38,163+(i-page*7)*32,406,26,idle,false,()->read(file));}
   if(files.isEmpty())label("No .btreplay files in imports.",38,175);
   button("Previous",38,402,110,24,page>0&&idle,false,()->page--);button("Next",160,402,110,24,(page+1)*7<files.size()&&idle,false,()->page++);label((page+1)+" / "+Math.max(1,(files.size()+6)/7),294,410);
   text("IMPORT PREVIEW",496,132,ACCENT);
@@ -33,5 +33,6 @@ public final class BridgeImportScreen extends BridgeScreen {
   else{clipped(summary.displayName(),496,168,326,TEXT);label(String.format(Locale.US,"%.3fs / Axis %s / %d jumps",summary.time,summary.axis,summary.jumps),496,201);clipped("Technique: "+ReplaySharing.techniques(summary),496,233,326,MUTED);label("Recording version: "+preview.replay.formatVersion,496,265);label("Status: "+summary.status,496,292);label("Destination: Imported",496,320);button("Confirm import",496,364,326,32,idle,true,this::confirm);}
   footer(message);
  }
+ @Override protected boolean leaving(){if(adding==null)return true;message="Finishing the confirmed import...";return false;}
  @Override protected void back(){if(adding!=null){message="Finishing the confirmed import...";return;}if(returnTo instanceof ReplayFolderScreen)((ReplayFolderScreen)returnTo).reload();open(returnTo);}
 }

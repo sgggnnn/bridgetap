@@ -1,20 +1,28 @@
 #!/usr/bin/env python3
 """Announce a published release. The webhook is supplied only by Actions secrets."""
-import json, os, sys, time, urllib.request, urllib.error
+import json, os, re, sys, time, urllib.request, urllib.error
 from pathlib import Path
+
+PICTURE=re.compile(r'!\[[^\]\n]*\]\((https://raw\.githubusercontent\.com/sgggnnn/bridgetap/[\w./-]+\.(?:jpg|png))\)')
 
 def payload(release):
     tag=release.get('tag_name','')
     url=release.get('html_url','')
     if not url.startswith('https://github.com/sgggnnn/bridgetap/releases/tag/'):
         raise ValueError('Unexpected release URL')
-    body=release.get('body','').strip() or 'See the release notes for additions and fixes.'
+    # Embeds do not render Markdown images. Discord groups up to four embeds with the same URL in one gallery.
+    notes=(release.get('body') or '').replace('\r\n','\n');images=PICTURE.findall(notes)[:4]
+    body=re.sub(r'\n{3,}','\n\n',PICTURE.sub('',notes)).strip() or 'See the release notes for additions and fixes.'
     if len(body)>3800: body=body[:3750]+'\n\n[Full changelog]('+url+')'
     assets = [asset['name'] for asset in release.get('assets', [])]
     editions = [name for name, suffix in [('Forge', '-Forge-1.8.9.jar'), ('OneClient', '-OneClient.jar')]
                 if any(asset.endswith(suffix) for asset in assets)]
     footer = 'Minecraft 1.8.9' + (' • ' + ' / '.join(editions) if editions else '')
-    return {'allowed_mentions':{'parse':[]},'embeds':[{'title':'BridgeTap '+tag+' is available','url':url,'description':body,'color':0x63CED0,'footer':{'text':footer}}]}
+    embeds=[{'title':'BridgeTap '+tag+' is available','url':url,'description':body,'color':0x63CED0,'footer':{'text':footer}}]
+    for index,image in enumerate(images):
+        if index==0: embeds[0]['image']={'url':image}
+        else: embeds.append({'url':url,'image':{'url':image}})
+    return {'allowed_mentions':{'parse':[]},'embeds':embeds}
 
 def main():
     release=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text(encoding='utf-8'))['release']

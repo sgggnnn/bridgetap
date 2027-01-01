@@ -17,7 +17,7 @@ public final class BridgeColorsScreen extends BridgeScreen {
         text("HUD ELEMENTS",36,88,TEXT);button("<",196,80,24,20,offset>0,false,()->offset=Math.max(0,offset-15));button(">",230,80,24,20,offset+15<BridgeConfig.colors.length,false,()->offset=Math.min(BridgeConfig.colors.length-1,offset+15));
         for(int i=offset;i<Math.min(BridgeConfig.colors.length,offset+15);i++){
             final int index=i;int y=111+(i-offset)*22;
-            if(part==i||over(28,y-4,234,21))rect(28,y-4,234,21,part==i?0xFF254050:RAISED);
+            MenuSkin.row(ui,28,y-4,234,21,part==i,over(28,y-4,234,21));
             rect(38,y+2,12,12,0xFF000000|BridgeConfig.rgb(i));
             text(BridgeConfig.COLOR_NAMES[i],60,y+4,part==i?ACCENT:TEXT);
             if(part==i)check(243,y+4,ACCENT);

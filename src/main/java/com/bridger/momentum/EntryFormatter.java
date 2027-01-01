@@ -60,6 +60,7 @@ public final class EntryFormatter {
  }
  private static String angle(JumpEntry entry,java.util.function.IntFunction<String> color){
   if(!BridgeConfig.showJumpAngle||!Double.isFinite(entry.getJumpYaw()))return "";
+  if(BridgeConfig.angleOnFlatOnly&&!entry.getLabel().toLowerCase(Locale.ROOT).contains("flat"))return "";
   String format=BridgeConfig.showYawLabel?"[Yaw: %.1f\u00b0]":"%.1f\u00b0";
   return " "+color.apply(13)+String.format(Locale.US,format,entry.getJumpYaw());
  }

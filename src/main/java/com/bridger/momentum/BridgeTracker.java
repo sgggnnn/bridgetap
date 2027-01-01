@@ -64,7 +64,7 @@ public class BridgeTracker {
         if(hasPositionSnapshot(currentTick)){int i=Math.floorMod(currentTick,POSITION_HISTORY_SIZE);jumpVelocity.record(currentTick,positionHistoryX[i],positionHistoryY[i],positionHistoryZ[i]);}
     }
     private static final RunStartCooldown restartCooldown=new RunStartCooldown();
-    private static final RunHistory HISTORY = new RunHistory(java.nio.file.Paths.get("config", "bridgetap", "saved"));
+    private static final RunHistory HISTORY = ReplayStorage.attach(new RunHistory(java.nio.file.Paths.get("config", "bridgetap", "saved")));
     private static boolean historyCaptured = true;
     public static RunHistory history() { return HISTORY; }
     private static void captureFinishedRun() {
@@ -107,8 +107,7 @@ public class BridgeTracker {
     private static final boolean[] jumpInputValid = new boolean[POSITION_HISTORY_SIZE];
     private static double lastJumpCoord = 0.0;
     private static double lastJumpDecimal = 0.0;
-    private static double lastLaunchX, lastLaunchY, lastLaunchZ;
-    private static int openingTicks;
+    private static double lastLaunchY;
 
     private static double prevTickCoord = 0.0;
     private static double lastTickCoord = 0.0;
@@ -318,7 +317,6 @@ public class BridgeTracker {
         preJumpVelocity=null;
         respawnDetector.startRun();
         jumpCount = 0;
-        openingTicks = 0;
         pendingJumps.clear();
         pendingGainSamples.clear();
         pendingPlateSample = false;
@@ -584,7 +582,6 @@ public class BridgeTracker {
         if (entries.isEmpty()) {
             // First jump (the flat) after first block placed
             int ticks = Math.max(1, jumpTick - startTick);
-            openingTicks = ticks;
             String label = getFlatLabel(ticks, jumpFlatTime);
             double startCoord = currentAxis.equals("X") ? startX : startZ;
             if (!PlacementEvidence.qualifies(startTick, jumpTick, startCoord, currentCoord, currentAxis.equals("X"), ticks >= 11 && ticks <= 12 ? 4 : 1)) label = "Jump";
@@ -624,13 +621,15 @@ public class BridgeTracker {
             }
 
             if (!turnRecorded && !PlacementEvidence.qualifies(lastJumpTick, jumpTick, lastJumpCoord, currentCoord, currentAxis.equals("X"), ticksElapsed == 12 ? 4 : 1)) label = "Jump #" + jumpCount;
-            String late = BridgeDetection.lateLabel(jumpCount, openingTicks, ticksElapsed,
-                    lastLaunchX, lastLaunchY, lastLaunchZ, sampledX, sampledY, sampledZ,
-                    currentAxis.equals("X"), !turnRecorded && entries.get(0).getLabel().endsWith("Flat")
-                    && PlacementEvidence.qualifies(lastJumpTick + 1, jumpTick, lastJumpCoord,
-                        currentCoord, currentAxis.equals("X"), 2));
-            if (late != null) label = late;
-            String speedTelly=BridgeDetection.speedTellyLabel(ticksElapsed,lastLaunchX,lastLaunchY,lastLaunchZ,sampledX,sampledY,sampledZ,currentAxis.equals("X"),!turnRecorded&&PlacementEvidence.qualifies(lastJumpTick+1,jumpTick,lastJumpCoord,currentCoord,currentAxis.equals("X"),3));
+            String late = turnRecorded ? null : BridgeDetection.lateLabel(jumpCount, ticksElapsed, blockDist, sampledY - lastLaunchY,
+                    PlacementEvidence.length(jumpTick, lastJumpCoord, currentCoord, currentAxis.equals("X")));
+            if (late != null) {
+                label = late;
+                // The takeoff before the backwards jump belongs to the late, it is not a flat.
+                entries.get(0).setLabel("Jump");
+            }
+            int columns=turnRecorded?0:PlacementEvidence.advance(lastJumpTick,jumpTick,lastJumpCoord,currentCoord,currentAxis.equals("X"));
+            String speedTelly=BridgeDetection.speedTellyLabel(ticksElapsed,lastLaunchY,sampledY,columns);
             if(speedTelly!=null)label=speedTelly+" #"+jumpCount;
             JumpEntry tapEntry = new JumpEntry(label, currentCoord, decimal, delta, ticksElapsed, JumpEntry.EntryType.TAP);
             tapEntry.setPreJumpZ(jumpVelocity.beforeJump(jumpTick));
@@ -645,7 +644,7 @@ public class BridgeTracker {
         }
 
         wasInAir = false;
-        lastLaunchX = sampledX; lastLaunchY = sampledY; lastLaunchZ = sampledZ;
+        lastLaunchY = sampledY;
         groundTicksAfterLanding = 0;
     }
 

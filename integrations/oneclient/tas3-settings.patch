@@ -54,18 +54,45 @@
                  props.store(writer, "BridgeTap Configuration");
 --- a/BridgeSettingsScreen.java
 +++ b/BridgeSettingsScreen.java
-@@ -53,4 +53,5 @@
-         toggle("Jump angle 1 tick earlier",BridgeConfig.jumpAnglePreviousTick,264,434,824,()->BridgeConfig.jumpAnglePreviousTick=!BridgeConfig.jumpAnglePreviousTick);
-         toggle("Show Yaw label",BridgeConfig.showYawLabel,264,470,824,()->BridgeConfig.showYawLabel=!BridgeConfig.showYawLabel);
-+        toggle("Predict turn at 15t from 12t (overrides detection)",BridgeConfig.projectTurn,264,506,635,()->BridgeConfig.projectTurn=!BridgeConfig.projectTurn);
-         button("Reset offsets",934,507,154,22,true,false,()->{BridgeConfig.tickOffset=BridgeConfig.plateTickOffset=0;BridgeConfig.save();});
-     }
-@@ -75,4 +76,5 @@
-         feature("Custom sky overlays","Create from your packs","sky",264,300,()->open(new SkyOverlayScreen(this)));
-         feature("Overlay colors","Fine-tune every indicator","layout",688,300,()->open(new BridgeColorsScreen(this)));
-+        feature("Section blocks","A block per technique","blocks",264,452,()->open(new SectionBlocksScreen(this)));
-     }
-     private void tools(){
+@@ -69,4 +69,5 @@
+         number("Plate offset",()->BridgeConfig.plateTickOffset+" ticks",()->BridgeConfig.plateTickOffset=Math.max(-40,BridgeConfig.plateTickOffset-1),()->BridgeConfig.plateTickOffset=Math.min(40,BridgeConfig.plateTickOffset+1));
+         number("Turn detection",()->BridgeConfig.turnTicks+" ticks",()->BridgeConfig.turnTicks=12,()->BridgeConfig.turnTicks=15);
++        onOff("Predict turn at 15t from 12t (overrides detection)",()->BridgeConfig.projectTurn,()->BridgeConfig.projectTurn=!BridgeConfig.projectTurn);
+         link("Put both offsets back to 0","Reset offsets",()->{BridgeConfig.tickOffset=BridgeConfig.plateTickOffset=0;BridgeConfig.save();});
+         group(DETECTION,1,"Details of each jump");
+--- a/BlockTools.java
++++ b/BlockTools.java
+@@ -19,4 +19,5 @@
+         ALL.add(new Tool("presets","Presets",BlockTools::presets,BlockTools::presetIcon,IslandPresetsScreen::new));
+         ALL.add(new Tool("blocks","Placed blocks",BlockTools::placed,()->BlockIcons.icon(PlacementAppearance.enabled()?BlockList.find(PlacementAppearance.block(),PlacementAppearance.metadata()):BlockList.find("minecraft:sandstone",2)),PlacementAppearanceScreen::new));
++        ALL.add(new Tool("sections","Section blocks",BlockTools::sections,BlockTools::sectionIcon,SectionBlocksScreen::new));
+         ALL.add(new Tool("sky","Sky",()->"Recolor a pack",BlockTools::sky,SkyOverlayScreen::new));
+         ALL.add(new Tool("sandstone","Sandstone",()->"Recolor a pack",()->BlockIcons.icon(BlockList.find("minecraft:red_sandstone",2)),home->new SkyOverlayScreen(home,true)));
+@@ -56,4 +57,6 @@
+     private static BufferedImage presetIcon(){readPresets();IslandPresets.Preset first=presetFirst;return first==null?BlockIcons.icon(BlockList.find("minecraft:planks",0)):IslandImages.island("preset:"+first.id,first::template);}
+ 
++    private static String sections(){if(!SectionBlocks.enabled())return "Off";int used=0;for(SectionBlocks.Section section:SectionBlocks.Section.values())if(SectionBlocks.style(section).on)used++;return "On - "+used+(used==1?" technique":" techniques");}
++    private static BufferedImage sectionIcon(){SectionBlocks.Style style=SectionBlocks.style(SectionBlocks.Section.TAP);return BlockIcons.icon(style.on?BlockList.find(style.block,style.variant):BlockList.find("minecraft:wool",3));}
+     private static BufferedImage sky;
+     private static BufferedImage sky(){
+--- a/BridgeColorsScreen.java
++++ b/BridgeColorsScreen.java
+@@ -7,5 +7,5 @@
+     private static final int[] PALETTE={0x000000,0x0000AA,0x00AA00,0x00AAAA,0xAA0000,0xAA00AA,0xFFAA00,0xAAAAAA,0x555555,0x5555FF,0x55FF55,0x55FFFF,0xFF5555,0xFF55FF,0xFFFF55,0xFFFFFF};
+     private static final String[] NAMES={"Black","Dark blue","Dark green","Dark aqua","Dark red","Dark purple","Gold","Gray","Dark gray","Blue","Green","Aqua","Red","Pink","Yellow","White"};
+-    private static final String[] DEFAULTS={"b","e","a","c","7","a","e","b","0","7","7","a","c","7","e","b","b","b","b","b","b","b","b","b","b","b","b","b","b","b","b","b","b"};
++    private static final String[] DEFAULTS={"b","e","a","c","7","a","e","b","0","7","7","a","c","7","e",null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null};
+     private final C_85740840 parent;
+     private int part,offset;
+@@ -25,6 +25,6 @@
+         }
+         text(BridgeConfig.COLOR_NAMES[part],302,88,TEXT);
+-        int current=Integer.parseInt(BridgeConfig.colors[part],16);
+-        label("Current: "+NAMES[current]+"  /  Minecraft color "+BridgeConfig.colors[part].toUpperCase(java.util.Locale.ROOT),302,108);
++        int current=Integer.parseInt(BridgeConfig.colorCode(part),16);
++        label("Current: "+NAMES[current]+"  /  Minecraft color "+BridgeConfig.colorCode(part).toUpperCase(java.util.Locale.ROOT)+(BridgeConfig.followsLabels(part)?"  /  follows Labels":""),302,108);
+         for(int c=0;c<16;c++){
+             final int code=c;int x=306+(c%8)*55,y=139+(c/8)*52;
 --- a/OneClientConfig.java
 +++ b/OneClientConfig.java
 @@ -35,9 +35,10 @@
@@ -74,27 +101,48 @@
 +    @Switch(title="Predict turn at 15t from 12t (overrides detection)",category="Detection") public boolean projectTurn=BridgeConfig.projectTurn;
      private static final String[] SYNC_FIELDS={
          "modEnabled","coordinatesVisible","showJumpCounters","showCounterLabels","scrollLabels","maxLabels","showBridgeVelocity","showJumpAngle",
-         "jumpAnglePreviousTick","showYawLabel","showBothAxes",
+         "jumpAnglePreviousTick","showYawLabel","showBothAxes","angleOnFlatOnly",
          "showReplayInfo","showReplayCoordinates","detailedReplayInfo","showReplayInputs","replayJumpPressOnly","showLiveInputs",
 -        "backgroundEnabled","textShadow","chatOutput","hideOnF3","showGainType","tickOffset","plateTickOffset","turnTicks"
 +        "backgroundEnabled","textShadow","chatOutput","hideOnF3","showGainType","tickOffset","plateTickOffset","turnTicks","projectTurn"
      };
      public OneClientConfig(){super("bridgetap-oneconfig.json","assets/bridgetap/icon.png","BridgeTap",Category.UTILITY);initialize(false);}
+--- a/BridgeDetection.java
++++ b/BridgeDetection.java
+@@ -39,3 +39,18 @@
+         return ticks == 9 ? "4b Tap Speed" : "4b Hold Speed";
+     }
++
++    /** Number a technique among earlier jumps of its kind; other labels stay unchanged. */
++    public static String numbered(String label, java.util.List<JumpEntry> entries) {
++        boolean flat = is4bFlat(label);
++        if (!flat && !isSpeedTelly(label) || label.endsWith("Late")) return label;
++        int number = 1;
++        for (JumpEntry entry : entries)
++            if (entry.getType() == JumpEntry.EntryType.TAP
++                    && (flat ? is4bFlat(entry.getLabel()) : isSpeedTelly(entry.getLabel()))) number++;
++        return label + " #" + number;
++    }
++    private static boolean is4bFlat(String label) { return label.startsWith("4b Flat"); }
++    private static boolean isSpeedTelly(String label) {
++        return label.contains("Tap Speed") || label.contains("Hold Speed") || label.endsWith("Late");
++    }
+ }
 --- a/BridgeTracker.java
 +++ b/BridgeTracker.java
-@@ -177,4 +177,5 @@
+@@ -184,4 +184,5 @@
          ReplayRecorder.reset();
          PlacementEvidence.reset();
 +        SectionBlocks.startRun();
          FailAimCapture.reset();
          jumpAngle.clear();
-@@ -306,4 +307,5 @@
+@@ -313,4 +314,5 @@
          historyCaptured = false;
          PlacementEvidence.reset();
 +        SectionBlocks.startRun();
          FailAimCapture.reset();
          entries.clear();
-@@ -399,15 +401,32 @@
+@@ -409,15 +411,32 @@
          if (jumpCount > 0 && !turnRecorded && !platesRecorded) {
              int ticksSinceLastJump = currentTick - lastJumpTick;
 -            if (ticksSinceLastJump == BridgeConfig.turnTicks) {
@@ -132,26 +180,26 @@
 +                PlacementAppearance.sectionChanged(SectionBlocks.finish(lastJumpTick + 1));
              }
          }
-@@ -422,4 +441,5 @@
+@@ -432,4 +451,5 @@
                  isBridging = false;
                  status = RunStatus.SUCCESS;
 +                if (!entries.isEmpty()) PlacementAppearance.sectionChanged(SectionBlocks.finish(lastJumpTick + 1));
                  restartCooldown.finish(currentTick);
  
-@@ -540,5 +560,5 @@
+@@ -550,5 +570,5 @@
  
      private static void bridgetap$undoFalseTurn() {
 -        if (turnRecorded && BridgeConfig.turnTicks == 12 && currentTick - lastJumpTick == 12
 +        if (turnRecorded && (BridgeConfig.projectTurn || BridgeConfig.turnTicks == 12) && currentTick - lastJumpTick == 12
                  && !entries.isEmpty() && entries.get(entries.size() - 1).getType() == JumpEntry.EntryType.TURN) {
              entries.remove(entries.size() - 1);
-@@ -583,4 +603,5 @@
+@@ -592,4 +612,5 @@
              flatEntry.setHorizontalCoordinates(sampledX,sampledZ);
              entries.add(flatEntry);
 +            PlacementAppearance.sectionChanged(SectionBlocks.jump(startTick, jumpTick, SectionBlocks.of(flatEntry)));
  
              lastJumpTick = jumpTick;
-@@ -603,9 +624,9 @@
+@@ -612,9 +633,9 @@
                  label = "Jump #" + jumpCount;
              } else if (ticksElapsed == 12) {
 -                label = "4b Flat #" + jumpCount;
@@ -164,21 +212,22 @@
 +                label = "Hold Speed";
              } else {
                  label = (blocks >= 4 ? "4b Jump #" : "Jump #") + jumpCount;
-@@ -620,5 +641,6 @@
-             if (late != null) label = late;
-             String speedTelly=BridgeDetection.speedTellyLabel(ticksElapsed,lastLaunchX,lastLaunchY,lastLaunchZ,sampledX,sampledY,sampledZ,currentAxis.equals("X"),!turnRecorded&&PlacementEvidence.qualifies(lastJumpTick+1,jumpTick,lastJumpCoord,currentCoord,currentAxis.equals("X"),3));
+@@ -630,6 +651,7 @@
+             }
+             int columns=turnRecorded?0:PlacementEvidence.advance(lastJumpTick,jumpTick,lastJumpCoord,currentCoord,currentAxis.equals("X"));
+             String speedTelly=BridgeDetection.speedTellyLabel(ticksElapsed,lastLaunchY,sampledY,columns);
 -            if(speedTelly!=null)label=speedTelly+" #"+jumpCount;
 +            if(speedTelly!=null)label=speedTelly;
 +            label = BridgeDetection.numbered(label, entries);
              JumpEntry tapEntry = new JumpEntry(label, currentCoord, decimal, delta, ticksElapsed, JumpEntry.EntryType.TAP);
              tapEntry.setPreJumpZ(jumpVelocity.beforeJump(jumpTick));
-@@ -626,4 +648,5 @@
+@@ -637,4 +659,5 @@
              tapEntry.setHorizontalCoordinates(sampledX,sampledZ);
              entries.add(tapEntry);
 +            PlacementAppearance.sectionChanged(SectionBlocks.jump(lastJumpTick + 1, jumpTick, SectionBlocks.of(tapEntry)));
              if (hasJumpInput(jumpTick)) tapEntry.setGainType(jumpInputHistory[Math.floorMod(jumpTick, POSITION_HISTORY_SIZE)]);
  
-@@ -641,28 +664,5 @@
+@@ -652,28 +675,5 @@
      public static boolean isPlayerOnFinishPlate(Minecraft mc) {
          if (mc == null || mc.f_28396371 == null || mc.f_26407825 == null) return false;
 -        C_57778754 p = mc.f_28396371;
@@ -234,3 +283,19 @@
 +    line+=" "+color.apply(zero?14:d<0?3:2)+delta+" "+color.apply(4)+"("+entry.tickLabel()+")";
     }
    }
+--- a/AttemptRandomizer.java
++++ b/AttemptRandomizer.java
+@@ -31,4 +31,5 @@
+  /** Called once after a confirmed run finishes, never on a placement. */
+  public static void completed(String id){
++  if(IslandOverlay.enabled())IslandOverlay.tracePlacement("attempt");
+   String server=PresetServers.canonical(ServerPresets.address());
+   if(!server.equals(scheduleServer)){schedule.reset();scheduleServer=server;}
+--- a/RunHistory.java
++++ b/RunHistory.java
+@@ -40,4 +40,5 @@
+    this(id,status,time,jumps,axis,created,details,null);
+   }
++  static Run tasPreview(String id,ReplayData data){Run run=new Run(id,"TAS",(data.frames.size()-1)/20.0,ReplayJumpBookmarks.detect(data).size(),"",0L,Collections.emptyList(),data);run.name=String.format(Locale.US,"Local TAS %.3fs",run.time);return run;}
+   private Run(String id,String status,double time,int jumps,String axis,long created,List<String> details,ReplayData replay) {
+    this(id,status,time,jumps,axis,created,details,replay,"");

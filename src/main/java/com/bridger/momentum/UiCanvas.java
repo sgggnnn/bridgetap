@@ -15,6 +15,8 @@ public interface UiCanvas {
         }
     }
     default void texturedPolygon(double[] px,double[] py,String texture,int tint){polygon(px,py,tint);}
+    /** Part of a texture, in fractions of its size. Previews without textures draw a plain surface. */
+    default void sprite(String texture,double u0,double v0,double u1,double v1,double x,double y,double w,double h,int tint){roundedRect(x,y,w,h,0,0xFF6F6F6F);}
     default void pixelImage(java.awt.image.BufferedImage image,double x,double y,double width,double height,int tint){image(image,x,y,width,height,tint);}
     default void image(java.awt.image.BufferedImage image,double x,double y,double width,double height,int tint){
         if(image==null)return;

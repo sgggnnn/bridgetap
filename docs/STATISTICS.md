@@ -1,6 +1,6 @@
 # Bridge statistics (1.8.1)
 
-Open **Replay library > Tools > Statistics**, or **OneClient > BridgeTap > Replays > Bridge statistics**.
+Open the **Statistics** tab, or **OneClient > BridgeTap > Replays > Bridge statistics**.
 
 Choose a server, a mode and **All time**, **Today**, **This week** (Monday onward) or **Last 30 days**. Dates follow your local time zone. Single-day data uses minute-based groups; multiple-day data uses daily averages, grouped into at most 30 chart points for long histories. Switch the graph between average successful time and success rate. Hover a point to see its sample count. Empty periods do not contribute zero-second runs.
 

@@ -71,7 +71,7 @@ Download JARs from the **GitHub release assets**. The “Source code” archives
 - **Local-world replays**: recorded movement, jumps, rotations, sneaking, animations, skin, and block placements.
 - **Per-tick analysis**: held, pressed, and released inputs, clicks, CPS, velocity, and ghost coordinates.
 - **Visual HUD layout editor**: drag overlays into place, resize with the lower-right handle, snap to guides, and save independent positions and scales.
-- **Opening detection**: 3-tick 1.0 Flat, plus opening-only 5b Late and 6b Late using jump timing, axial distance, height, and placement evidence.
+- **Opening detection**: 3-tick 1.0 Flat, plus opening-only 5b Late and 6b Late using jump timing, distance, height, and bridge length.
 - **Recorded input overlay**: directional arrows, jump bar, LMB, and RMB during replays, plus an independent option outside replays, including short clicks and paused ticks.
 - **Free camera and POV**: fly around the bridge, inspect the white hitbox, or follow the recorded player's view.
 - **Sharing**: copy a complete offline replay code, preview/confirm clipboard imports, or use compatible `.btreplay` files. See the [sharing guide](docs/REPLAY-SHARING.md) for limits and privacy.
@@ -84,15 +84,15 @@ Use **Replay info: ON/OFF** to show or hide the replay information panel. The re
 
 ### Open and save a replay
 
-Press **B** to open the gallery, including during playback. You can change the binding in Minecraft's controls. The **Settings** button opens the mod settings. Choose **Edit HUD layout** to move the bridge coordinates, replay information, and recorded-input overlays visually. During a replay, **F4** opens the editor with recorded inputs selected. Drag overlays anywhere on the screen, resize with the lower-right handle, and press **Tab** to hide or show the floating controls. **Escape** saves the layout and returns to the previous screen.
+Press **B** to open the gallery, including during playback. You can change the binding in Minecraft's controls. The tabs at the top open Replays, Islands & blocks, Clips, Statistics, Settings and Guide from any menu. In **Settings > HUD**, choose **Edit layout** to move the bridge coordinates, replay information, and recorded-input overlays visually. During a replay, **F4** opens the editor with recorded inputs selected. Drag overlays anywhere on the screen, resize with the lower-right handle, and press **Tab** to hide or show the floating controls. **Escape** saves the layout and returns to the previous screen.
 
-- Select a folder on the left and a recording in the middle table, then click **PLAY REPLAY** on the right.
+- Choose a folder and a replay, then click **Watch replay** or double-click the replay.
 - **Save replay** protects a recording from optional failed-run cleanup.
-- Right-click a card to add or remove a favorite. Favoriting a recent run also saves it.
-- Use the **Sort** dropdown to choose Date, Run time, Name, or Jump count; the next button reverses the direction.
-- **Filters** combines axis, technique (including 5b/6b Late), playable replays or summaries, and inclusive time limits. The result filter is beside the search field.
+- Use **Pin** to keep a replay marked with a star. Pinning a recent replay also saves it.
+- **Sort** orders the list. Choose the same entry again to reverse it.
+- **Filter** combines the result, source and mode.
 - Filter and sort preferences are saved. Search ignores case and accents and matches all entered terms.
-- Use **Tools** for imports and the exports folder; Save, Rename, Export, and the main **PLAY REPLAY** button are in the details panel.
+- **Actions** contains everything for the selected replay: share, export, video, comparison, bookmarks, fail analysis and moving to a folder.
 
 ### Replay controls
 
@@ -110,10 +110,10 @@ The mouse wheel cycles through occupied slots. Use your Minecraft movement keys,
 
 ### Share a replay with a friend
 
-1. Select a run and click **Export**.
-2. Find its `.btreplay` file in `config/bridgetap/exports/`; **Tools → Open exports folder** opens that folder.
+1. Select a run and choose **Actions > Export file**.
+2. Find its `.btreplay` file in `config/bridgetap/exports/`; it opens after the export.
 3. Send the file to your friend.
-4. Your friend places it in `config/bridgetap/imports/`, opens **Import**, clicks **Refresh**, and imports the file.
+4. Your friend places it in `config/bridgetap/imports/`, opens **Import replays**, clicks **Refresh**, and imports the file.
 
 The mod does not send files automatically. Settings are stored in `config/bridgetap.properties`, and saved runs in `config/bridgetap/saved/`. You can copy this data between your Forge and Ornithe instances.
 
@@ -121,7 +121,7 @@ The mod does not send files automatically. Settings are stored in `config/bridge
 
 The replay library below was captured in Minecraft 1.8.9 with OneClient.
 
-![BridgeTap replay library in Minecraft](docs/screenshots/replay-library.jpg)
+![The eight BridgeTap menu styles](docs/screenshots/menu-styles.jpg)
 
 [Replay playback in game](docs/screenshots/replay-playback.jpg)
 
@@ -129,11 +129,11 @@ Menu previews: [Settings](docs/images/settings.png) · [Color editor](docs/image
 
 ## Islands, clips and replay organization
 
-- **B > Tools > Island scenery**: copy both islands from a replay, preview them, move start and finish independently, rotate, then confirm. Save a named preset and click **Apply** to restore it in one step.
-- **Focus mode** hides other map terrain and filters remote spatial sounds. Placed-block appearance can be changed through **Tools > Block appearance** without changing server collisions.
-- **B > Tools > Video clips**: enable the rolling buffer, choose duration, resolution and 60/120 FPS, then press **F9** to save an MP4. Windows x64 includes hardware H.264 encoding when supported and default-output audio; other platforms use the silent compatibility exporter. Actual captured FPS depends on game/rendering performance. The buffer starts OFF each launch.
-- The default replay browser has folders on the left, recordings in the middle and details on the right. It supports automatic server folders, **Successful only**, **Imported only**, search and sorting.
-- **Save replay** protects a recording. **Tools > Delete fails (2d)** optionally removes unprotected failed runs after 48 hours; cleanup defaults OFF.
+- **B > Islands & blocks**: choose an island in a gallery of 3D pictures, copy both islands from a replay, preview them, move start and finish independently, rotate, then confirm. Save a named preset and click **Apply** to restore it in one step.
+- **Focus mode** hides other map terrain and filters remote spatial sounds. Placed-block appearance can be changed through **Islands & blocks > Placed blocks** without changing server collisions.
+- **B > Clips**: enable the rolling buffer, choose duration, resolution and 60/120 FPS, then press **F9** to save an MP4. Windows x64 includes hardware H.264 encoding when supported and default-output audio; other platforms use the silent compatibility exporter. Actual captured FPS depends on game/rendering performance. The buffer starts OFF each launch.
+- The replay library shows the replays on the left, and the coordinates and keys of the selected one on the right. The latest 100 bridges are kept on disk; change the number or turn automatic deletion off in **Storage**. It supports automatic server folders, **Successful only**, **Imported only**, search and sorting.
+- **Save replay** protects a recording. **Settings > Replays > Delete unprotected fails after 2 days** optionally removes unprotected failed runs after 48 hours; cleanup defaults OFF.
 - Island exports use readable filenames. Legacy presets need to be positioned correctly and saved again once to use the fixed island anchor.
 
 ## Compatibility and validation
@@ -144,7 +144,7 @@ New bridge attempts are ignored for **5 client ticks** after success or failure.
 
 Jump and plate offsets default to **0 ticks**. Existing custom values are preserved; **Reset offsets** in Settings sets both to zero.
 
-A **1.0 Flat** is a 3-tick opening; **1.05 Flat** remains 4 ticks. A **5b Late** requires the first follow-up jump 9 ticks after a 1.0 Flat, advancing three axial block columns and one block upward with observed placements. **6b Late** uses the same geometry after a 1.05 Flat. Later jumps cannot receive these opening labels.
+A **1.0 Flat** is a 3-tick opening; **1.05 Flat** remains 4 ticks. A **5b Late** is an opening followed by a backwards jump 9 or 10 ticks later: one block up and about two blocks forward, with the bridge spanning five columns. A **6b Late** spans six. Later jumps cannot receive these opening labels.
 
 Version 1.4.5 fixes the Forge coordinates HUD and placed blocks remaining invisible during replays. Since 1.4.4, the missing arrival tick is also fixed: a **3.85-second** run correctly reaches **77 ticks**.
 

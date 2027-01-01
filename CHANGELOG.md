@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.11.0](https://github.com/sgggnnn/bridgetap/releases/tag/v1.11.0) - New menus and eight styles
+
+Stable release for Forge and OneClient. It includes the three 1.11.0 previews below.
+
+- Add a bar of tabs at the top of every menu: Replays, Islands & blocks, Clips, Statistics, Settings and Guide. It replaces the **More** and **Tools** menus and stays at the same place in every menu.
+- Open **Islands & blocks** directly on a gallery of islands, drawn in 3D with your resource packs. A list on the left shows the other tools and what is active: Presets, Placed blocks, Sky and Sandstone. **Place island** replaces **Apply automatically**, and the rare actions are in **More...**.
+- Put everything you can do with a replay in one **Actions** menu: share, export, video, comparison, bookmarks, fail analysis and moving to a folder.
+- Reorganize the settings into HUD, Detection, Replays, Controls, Menu style, and Updates & help, with named groups and a search field.
+- Show the replay library in two columns: the list on the left, and the statistics, coordinates and keys of the selected replay on the right. Menus now fill the window.
+- Give every BridgeTap menu a square, dark, compact style with the Minecraft font. This **Slate** style is now the default, and existing setups switch to it once.
+- Add a **Carbon** menu style: near-black menus with thin grey frames, blue titles, black text fields and green or red switches.
+- Add six menu styles: **Frost** (clear glass over your blurred world), **Midnight** (deep blue and violet), **Paper** (light), **Inventory** (like a chest), **Classic** (the buttons of your resource pack) and **Noir** (black with one bright color). They replace Dark Glass, Light Glass, OLED and Vanilla; players of these styles move to the closest new one.
+- Choose a style in **Settings > Menu style** from cards that show what it looks like. Frost, Midnight, Paper and Noir accept your own color; Frost and Classic have a blur setting.
+- Add a **Light** and a **Dark** mode to Frost, Midnight, Paper and Inventory, in **Settings > Menu style**. Each style remembers its own mode.
+- Use the same layout in every style: changing the style only changes how the menus look.
+- Choose blocks like in the creative inventory: a grid of block icons with tabs, a search by name, a 1.8.9 / 26.2 filter and your last blocks. One click applies the block. Every block has a readable name and an icon, including banners, chests, beds and heads.
+- Redesign **Placed blocks** with a preview of your bridge, and **Island blocks** (Materials): click a block of the island, then its replacement, with Undo.
+- Show skies and sandstones as pictures of your own packs in **Sky** and **Sandstone**, with a before and after preview. **Create and use now** makes the pack and turns it on.
+- Keep recent replays on disk, so they are still there after closing the game. The latest **100** are kept by default instead of 10. They are stored in `config/bridgetap/recent`, separately from saved replays.
+- Choose the exact number of recent replays to keep, from 1 to 10000, or turn automatic deletion off. The limit for automatic saves is now an exact number too, and archiving can be turned off. Click **Storage** in the replay library.
+- Add an island shortcut. Press it to apply the last placed island automatically, press it again to remove the island. Set the key with the **Key** button next to **Place island**, or in Minecraft Controls. It has no key by default.
+- Add **Show angle on flats only**, in the OneConfig HUD settings or in **Settings > Detection**. When on, the jump angle appears on flats, including 4b Flats, and is hidden on every other jump. Off by default.
+- Detect 4b Tap Speed and 4b Hold Speed from the blocks placed during the jump. A regular speed whose momentum crosses a block edge, such as .950 to .078, is no longer labelled 4b, and real 4b speeds are no longer missed.
+- Detect 5b Late and 6b Late from the backwards jump after the opening, which covers about two blocks instead of three. 6b Late is back, and a speed after a 1.0 Flat is no longer labelled 5b Late. The takeoff before a late is shown as Jump instead of a flat.
+- Keep the Tap Speed, Hold Speed, 4b Flat and opening flat labels when a block is placed slightly further ahead than usual. These jumps were sometimes shown as Jump.
+
 ## [1.11.0-dev.3](https://github.com/sgggnnn/bridgetap/releases/tag/v1.11.0-dev.3) - Respawn item detection
 
 - End the bridge as a failed run when a server respawn item teleports the player, even at the same height or close to the start.

@@ -27,5 +27,6 @@ public final class ReplayVideoExportScreen extends BridgeScreen {
         button("Open exported videos",430,378,388,34,true,false,()->{try{message=BridgeFileActions.open(ReplayVideoExport.folder());}catch(Exception ex){message=ex.getMessage();}});
         label("Keep the window active. Esc cancels; replay, camera and HUD settings are restored.",40,425);footer(message);
     }
+    @Override protected boolean leaving(){store();return true;}
     @Override protected void back(){store();open(parent);}
 }

@@ -31,12 +31,13 @@ public final class OneClientConfig extends Config {
     @Switch(title="Coordinates in chat",category="HUD") public boolean chatOutput=BridgeConfig.chatOutput;
     @Switch(title="Hide bridge overlays on F3",category="HUD") public boolean hideOnF3=BridgeConfig.hideOnF3;
     @Switch(title="Show gain labels",category="Detection") public boolean showGainType=BridgeConfig.showGainType;
+    @Switch(title="Show angle on flats only",category="HUD") public boolean angleOnFlatOnly=BridgeConfig.angleOnFlatOnly;
     @org.polyfrost.oneconfig.api.config.v1.annotations.Number(title="Jump offset",min=-20,max=20,category="Detection") public int tickOffset=BridgeConfig.tickOffset;
     @org.polyfrost.oneconfig.api.config.v1.annotations.Number(title="Plate offset",min=-20,max=20,category="Detection") public int plateTickOffset=BridgeConfig.plateTickOffset;
     @org.polyfrost.oneconfig.api.config.v1.annotations.Number(title="Turn detection",min=1,max=60,category="Detection") public int turnTicks=BridgeConfig.turnTicks;
     private static final String[] SYNC_FIELDS={
         "modEnabled","coordinatesVisible","showJumpCounters","showCounterLabels","scrollLabels","maxLabels","showBridgeVelocity","showJumpAngle",
-        "jumpAnglePreviousTick","showYawLabel","showBothAxes",
+        "jumpAnglePreviousTick","showYawLabel","showBothAxes","angleOnFlatOnly",
         "showReplayInfo","showReplayCoordinates","detailedReplayInfo","showReplayInputs","replayJumpPressOnly","showLiveInputs",
         "backgroundEnabled","textShadow","chatOutput","hideOnF3","showGainType","tickOffset","plateTickOffset","turnTicks"
     };

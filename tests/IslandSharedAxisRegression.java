@@ -7,7 +7,7 @@ public class IslandSharedAxisRegression {
   for(String name:new String[]{"Default","Summer","Winter","Fall Island","Halloween","Anniversary","Speedcubing"}){
    Path file=Files.createTempFile("shared-axis-",".btisland");try{try(java.io.InputStream in=IslandTemplate.class.getResourceAsStream("/assets/bridgetap/islands/defaults/"+name+".btisland")){Files.copy(in,file,StandardCopyOption.REPLACE_EXISTING);}verify(IslandTemplate.read(file),4);}finally{Files.deleteIfExists(file);}
   }
-  System.out.println("PASS off-centre copy anchors and all seven real default islands share one source bridge axis");
+  System.out.println("PASS off-centre copy anchors and all eight real default islands share one source bridge axis");
  }
  static void verify(IslandTemplate t,int sourceRow){for(int turn=0;turn<4;turn++){
   int[] v=IslandRotation.point(0,1,0,0,turn);IslandAutoPlacement.Plan p=IslandAutoPlacement.fit(t,new IslandAutoPlacement.Point(20,65,-50),new IslandAutoPlacement.Point(20+29*v[0],68,-50+29*v[1]));

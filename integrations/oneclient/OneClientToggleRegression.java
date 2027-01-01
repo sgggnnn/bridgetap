@@ -16,7 +16,7 @@ public final class OneClientToggleRegression {
    throw new AssertionError("Missing native counter labels switch");
   java.lang.reflect.Field sync=OneClientConfig.class.getDeclaredField("SYNC_FIELDS");
   sync.setAccessible(true);
-  for(String name:new String[]{"jumpAnglePreviousTick","showYawLabel","replayJumpPressOnly","scrollLabels"}){
+  for(String name:new String[]{"jumpAnglePreviousTick","showYawLabel","replayJumpPressOnly","scrollLabels","angleOnFlatOnly"}){
    java.lang.reflect.Field hudField=OneClientConfig.class.getField(name);
    Switch option=hudField.getAnnotation(Switch.class);
    if(hudField.getType()!=boolean.class||option==null||!"HUD".equals(option.category())||

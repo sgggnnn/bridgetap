@@ -8,6 +8,8 @@ public final class ReplayBookmarksScreen extends BridgeScreen {
  private java.util.concurrent.CompletableFuture<List<ReplayBookmarks.Bookmark>> jumps;private int automaticCount;
  private final C_85740840 parent;private final RunHistory.Run run;private ReplayBookmarks bookmarks;private String selected="",name="",message="";private int page;
  @Override protected int canvasHeight(){return 620;}
+ /** Opened over a running replay, this screen must lead back to it. */
+ @Override protected String tab(){return watching()?"":super.tab();}
  public ReplayBookmarksScreen(C_85740840 parent,RunHistory.Run run){this.parent=parent;this.run=run;try{bookmarks=new ReplayBookmarks(Paths.get("config/bridgetap/replay-bookmarks"),run.id);ReplayData active=watching()?ReplaySession.recording():run.replay;jumps=java.util.concurrent.CompletableFuture.supplyAsync(()->{try{return ReplayJumpBookmarks.detect(active!=null?active:BridgeTracker.history().replay(run));}catch(Exception ex){throw new java.util.concurrent.CompletionException(ex);}},WORKER);}catch(Exception ex){message=ex.getMessage();}}
  private boolean watching(){return run.id.equals(ReplaySession.recordingId());}
  private interface Work{void run()throws Exception;}
@@ -20,7 +22,7 @@ public final class ReplayBookmarksScreen extends BridgeScreen {
   panel(20,74,450,364);panel(486,74,354,364);clipped(run.displayName(),36,90,420,ACCENT);
   if(bookmarks==null){footer(message);return;}if(jumps!=null&&jumps.isDone()){try{List<ReplayBookmarks.Bookmark> found=jumps.join();bookmarks.automatic(found);automaticCount=found.size();}catch(Exception ex){message="Could not read automatic jumps. Manual bookmarks remain available.";}finally{jumps=null;}}List<ReplayBookmarks.Bookmark> rows=bookmarks.list();page=Math.min(page,Math.max(0,(rows.size()-1)/8));
   if(rows.isEmpty())label("No bookmarks yet. Add one while watching this replay.",36,145);
-  for(int i=page*8;i<Math.min(rows.size(),page*8+8);i++){ReplayBookmarks.Bookmark b=rows.get(i);int y=122+(i-page*8)*33;button((b.automatic?"Auto: ":"")+b.name,36,y,220,27,true,b.id.equals(selected),()->{selected=b.id;name=b.name;});clipped(time(b.tick),270,y+10,126,MUTED);button("Go",404,y,50,27,true,true,()->action(()->go(b)));}
+  for(int i=page*8;i<Math.min(rows.size(),page*8+8);i++){ReplayBookmarks.Bookmark b=rows.get(i);int y=122+(i-page*8)*33;listItem((b.automatic?"Auto: ":"")+b.name,36,y,220,27,true,b.id.equals(selected),()->{selected=b.id;name=b.name;});clipped(time(b.tick),270,y+10,126,MUTED);button("Go",404,y,50,27,true,true,()->action(()->go(b)));}
   button("Previous",36,401,110,24,page>0,false,()->page--);button("Next",158,401,110,24,(page+1)*8<rows.size(),false,()->page++);clipped(jumps!=null?"Detecting jumps...":automaticCount+" auto / "+bookmarks.manualCount()+" manual",284,408,172,MUTED);
   text("BOOKMARK",504,93,ACCENT);input("bookmark-name",name,"Bookmark name",504,120,318,64,value->name=value);
   boolean live=watching();label(live?"Current: "+time(ReplaySession.currentTick()):"Start the replay to bookmark its current tick.",504,165);

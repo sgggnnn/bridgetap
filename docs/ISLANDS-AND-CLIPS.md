@@ -20,7 +20,7 @@ Named island presets restore a layout in one click. The replay file manager also
 
 ## Island scenery
 
-Open **B > Tools > Island scenery**, or /bt island.
+Open **B > Islands & blocks**, or /bt island. Every island is shown as a 3D picture drawn with your resource packs. For a pair, the picture shows the finish island. Click one, then **Place island**. The list on the left opens the other tools: Presets, Placed blocks, Sky and Sandstone, with what is active now. **More...** holds Save a copy, Rename, Export, Delete, Open folder, Auto reapply and Focus.
 
 - **My islands** shows saved islands with a top-view preview. Click **Place island** to open the transparent world placement editor. Each island has its own **Delete** button with a confirmation; cancelling keeps the file.
 - **From replay** uses the selected recording (or current active replay). **Copy both islands** saves the start and finish together, preserving their gap and height difference. It excludes recorded bridge placements. The saved copy appears in **My islands**; choose **Place island** when ready.
@@ -39,7 +39,7 @@ To rename a saved island, select it under **My islands**, click **Rename**, ente
 
 ### One-click island presets
 
-While positioning scenery, click **Save preset**, enter a name and save. This records the template, relative placement, independent start/finish offsets, orientation and Focus mode. In **Island library > Presets**, click **Apply** beside a preset to place and confirm it immediately near the current island. New presets use a fixed reference on the original start island; camera movement does not shift them. Rows marked **legacy - resave** use the old anchor: position the scene correctly and save a new preset once. Each preset owns a template copy, so deleting or renaming the original library island does not break it. **Save current layout** also saves an already placed scene. Presets are stored in `config/bridgetap/island-presets/`; deleting a preset removes its own copy only.
+While positioning scenery, click **Save preset**, enter a name and save. This records the template, relative placement, independent start/finish offsets, orientation and Focus mode. In **Islands & blocks > Presets**, click **Apply** beside a preset to place and confirm it immediately near the current island. New presets use a fixed reference on the original start island; camera movement does not shift them. Rows marked **legacy - resave** use the old anchor: position the scene correctly and save a new preset once. Each preset owns a template copy, so deleting or renaming the original library island does not break it. **Save current layout** also saves an already placed scene. Presets are stored in `config/bridgetap/island-presets/`; deleting a preset removes its own copy only.
 
 In the placement editor, **Rotate** cycles through 0/90/180/270 degrees around the start attachment block. Both islands rotate together; independent finish spacing and height are retained. Rotation is a current-placement adjustment, and cancelling restores the previous orientation. It reuses the cached meshes.
 
@@ -49,7 +49,7 @@ Replacement coverage updates after positioning settles and once more on confirma
 
 ## Video clips and audio
 
-1. Open **B > Tools > Video clips**, or enter `/bt clips`.
+1. Open **B > Clips**, or enter `/bt clips`.
 2. Set **Video buffer** to **ON**, then return to gameplay.
 3. Press **F9** to export the recent video. A chat notification confirms the export start and the finished filename. You can also click **Save recent video** in the clip menu.
 4. Open **Open clips folder** to find the MP4 in your instance's `bridgetap-clips/` directory. Share that MP4 as a normal video file.
@@ -82,15 +82,15 @@ The file manager is now the default replay library opened by **B**, including du
 
 Folder organization is stored in config/bridgetap/replay-folders.properties. Existing folder memberships are preserved by this update.
 
-**Auto server folders** defaults to ON. Completed runs with a recorded server address are saved automatically into that server's folder, so they survive recent-history cleanup. Opening the library also files existing unfiled recordings that contain server metadata. Server address case and the default port share one folder; different non-default ports remain separate. Renaming a server folder keeps its server association. Existing manual folder assignments are respected. Singleplayer has its own folder; older recordings without a known address stay Unfiled. Use **Tools > Auto server folders** to turn the feature OFF. While it is ON, deleting a server folder can recreate it when its unfiled recordings are next processed.
+**Auto server folders** defaults to ON. Completed runs with a recorded server address are saved automatically into that server's folder, so they survive recent-history cleanup. Opening the library also files existing unfiled recordings that contain server metadata. Server address case and the default port share one folder; different non-default ports remain separate. Renaming a server folder keeps its server association. Existing manual folder assignments are respected. Singleplayer has its own folder; older recordings without a known address stay Unfiled. Use **Settings > Replays > Group replays by server** to turn the feature OFF. While it is ON, deleting a server folder can recreate it when its unfiled recordings are next processed.
 
 ## Protected replay saves and cleanup
 
-Click **Save replay** in a replay's right-hand details panel to preserve it. **Saved replays** lists protected recordings. Favorites, imports, manual saves and older files without a protection flag are protected. Automatic server-folder saves are not protected until you explicitly save them. **Tools > Delete fails (2d)** enables optional cleanup; it defaults OFF. With cleanup enabled, unprotected FAILED recordings older than 48 hours are deleted during hourly checks. Successful runs, recent failures and protected/favorite recordings remain.
+Click **Save replay** in a replay's right-hand details panel to preserve it. **Saved replays** lists protected recordings. Favorites, imports, manual saves and older files without a protection flag are protected. Automatic server-folder saves are not protected until you explicitly save them. **Settings > Replays > Delete unprotected fails after 2 days** enables optional cleanup; it defaults OFF. With cleanup enabled, unprotected FAILED recordings older than 48 hours are deleted during hourly checks. Successful runs, recent failures and protected/favorite recordings remain.
 
 ## Placed-block appearance and Focus mode
 
-Open **B > Tools > Block appearance**. Search the registered block list, select any block and variant, enable it and click **Apply appearance**. It changes your newly placed blocks and recorded replay placements visually; server block state and collisions remain original. **Restore original blocks** disables the substitution. Blocks placed before this mod started tracking them are not retroactively identified.
+Open **B > Islands & blocks > Placed blocks**. Click a block in the grid to use it at once. Use the tabs, the search field or the version filter to find it. It changes your newly placed blocks and recorded replay placements visually; server block state and collisions remain original. **Normal block** shows your real blocks again. Blocks placed before this mod started tracking them are not retroactively identified.
 
 In island placement, **Focus mode** hides other native map terrain while your scenery is active. Your copied scenery and tracked bridge placements remain visible. Removing the scenery restores normal terrain and sound playback; Focus preferences persist. Focus also mutes positional sounds farther than six blocks from the local player and sources closer to a nearby other player. Local footsteps, reachable block interactions and non-positional interface/music sounds remain audible. Sound attribution uses source positions because Minecraft 1.8.9 sound packets do not include a player identity. Focus does not alter collisions or server blocks.
 

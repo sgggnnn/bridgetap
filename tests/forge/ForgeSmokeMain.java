@@ -208,8 +208,8 @@ public final class ForgeSmokeMain {
         Class<?> settings=Class.forName("net.minecraft.client.settings.GameSettings",true,Launch.classLoader),binding=Class.forName("net.minecraft.client.settings.KeyBinding",true,Launch.classLoader),helper=Class.forName("com.bridger.momentum.BridgeKeyBindings",true,Launch.classLoader);
         java.nio.file.Path file=java.nio.file.Files.createTempFile("bridgetap-key-options-",".txt");java.nio.file.Files.write(file,Arrays.asList("key_key.bridgetap.openSettings:23","key_key.bridgetap.editReplayInputs:0","key_key.bridgetap.saveClip:-99","key_key.forward:99"),java.nio.charset.StandardCharsets.UTF_8);
         for(int launch=0;launch<2;launch++){Object options=allocate.invoke(unsafe,settings),vanilla=binding.getConstructor(String.class,int.class,String.class).newInstance("key.forward",17,"key.categories.movement");Object array=java.lang.reflect.Array.newInstance(binding,1);java.lang.reflect.Array.set(array,0,vanilla);set(options,"field_74324_K",array);
-            Object[] restored=(Object[])helper.getMethod("register",settings,java.nio.file.Path.class).invoke(null,options,file);int[] codes={23,0,-99,0};for(int j=0;j<4;j++)if((Integer)binding.getMethod("func_151463_i").invoke(restored[j])!=codes[j])throw new AssertionError("Saved binding reset at restart");
-            helper.getMethod("register",settings,java.nio.file.Path.class).invoke(null,options,file);Field all=settings.getField("field_74324_K");if(java.lang.reflect.Array.getLength(all.get(options))!=5||(Integer)binding.getMethod("func_151463_i").invoke(vanilla)!=17)throw new AssertionError("Registration duplicated keys or reloaded another mod's options");
+            Object[] restored=(Object[])helper.getMethod("register",settings,java.nio.file.Path.class).invoke(null,options,file);int[] codes={23,0,-99,0,0};for(int j=0;j<5;j++)if((Integer)binding.getMethod("func_151463_i").invoke(restored[j])!=codes[j])throw new AssertionError("Saved binding reset at restart");
+            helper.getMethod("register",settings,java.nio.file.Path.class).invoke(null,options,file);Field all=settings.getField("field_74324_K");if(java.lang.reflect.Array.getLength(all.get(options))!=6||(Integer)binding.getMethod("func_151463_i").invoke(vanilla)!=17)throw new AssertionError("Registration duplicated keys or reloaded another mod's options");
         }System.out.println("PASS: Forge restores changed, mouse and unbound shortcuts across startup without duplicating bindings or resetting other options");
     }
     private static void testIncrementalAppearance(Object unsafe,Method allocate,Class<?> appearance)throws Exception{
@@ -255,6 +255,8 @@ public final class ForgeSmokeMain {
         Field instance=minecraft.getDeclaredField("field_71432_P");instance.setAccessible(true);Object previous=instance.get(null);instance.set(null,mc);
         set(world,"field_73021_x",new ArrayList<>());set(mc,"field_71441_e",world);set(mc,"field_71439_g",viewer);set(viewer,"field_70165_t",10.0);set(viewer,"field_70163_u",70.0);set(viewer,"field_70161_v",20.0);set(viewer,"field_70177_z",0f);
         Class<?> tracker=Class.forName("com.bridger.momentum.BridgeTracker",true,Launch.classLoader);
+        // The respawn detector reads the held item, and a real player always has an inventory.
+        Object pockets=allocate.invoke(unsafe,Class.forName("net.minecraft.entity.player.InventoryPlayer",true,Launch.classLoader));set(pockets,"field_70462_a",java.lang.reflect.Array.newInstance(Class.forName("net.minecraft.item.ItemStack",true,Launch.classLoader),36));set(viewer,"field_71071_by",pockets);
         testRunConfirmation(tracker,world);
         testReplayChat(unsafe,allocate,minecraft,mc);
         Field tick=tracker.getDeclaredField("currentTick"),velocity=tracker.getDeclaredField("jumpVelocity");tick.setAccessible(true);velocity.setAccessible(true);
@@ -318,7 +320,7 @@ public final class ForgeSmokeMain {
             Object pairTemplate=scenery.getMethod("bothFromReplay",String.class,recording).invoke(null,"Both islands",both);scenery.getMethod("show",template,boolean.class).invoke(null,pairTemplate,true);
             testIslandAutoFit(scenery,template,recording,frame,recordedBlock,replay,both,pairTemplate);
             scenery.getMethod("moveStart",int.class,int.class,int.class).invoke(null,5,2,0);Object movedStart=scenery.getMethod("visibleState",int.class,int.class,int.class,stateType).invoke(null,15,66,20,air);if((Integer)nativeBlock.getMethod("func_149682_b",nativeBlock).invoke(null,stateType.getMethod("func_177230_c").invoke(movedStart))!=24)throw new AssertionError("Start island did not move independently");scenery.getMethod("resetStart").invoke(null);
-            scenery.getMethod("moveFinish",int.class,int.class,int.class).invoke(null,300,4,0);
+            scenery.getMethod("resetFinish").invoke(null);int originalGap=(Integer)scenery.getMethod("gap").invoke(null);if(originalGap!=29)throw new AssertionError("Wrong original gap: "+originalGap);scenery.getMethod("moveFinish",int.class,int.class,int.class).invoke(null,300,4,0);if((Integer)scenery.getMethod("gap").invoke(null)==originalGap)throw new AssertionError("Moving the finish did not change the gap");
             Object moved=scenery.getMethod("visibleState",int.class,int.class,int.class,stateType).invoke(null,340,68,20,air);
             if((Integer)nativeBlock.getMethod("func_149682_b",nativeBlock).invoke(null,stateType.getMethod("func_177230_c").invoke(moved))!=24)throw new AssertionError("Finish island did not move beyond the original template bounds");
             Object untouched=scenery.getMethod("visibleState",int.class,int.class,int.class,stateType).invoke(null,10,64,20,air);
@@ -330,7 +332,7 @@ public final class ForgeSmokeMain {
             scenery.getMethod("beginPreview",template).invoke(null,t);scenery.getMethod("cancel").invoke(null);
             if((Integer)scenery.getMethod("finishHeight").invoke(null)!=4)throw new AssertionError("Cancel lost the previous finish placement");
             if((Integer)scenery.getMethod("rotation").invoke(null)!=90)throw new AssertionError("Cancel lost the previous island orientation");
-            scenery.getMethod("resetStart").invoke(null);scenery.getMethod("resetFinish").invoke(null);if((Integer)scenery.getMethod("gap").invoke(null)!=29)throw new AssertionError("Reset finish did not restore the original gap");
+            scenery.getMethod("resetStart").invoke(null);scenery.getMethod("resetFinish").invoke(null);Object reset=scenery.getMethod("layout").invoke(null);for(String axis:new String[]{"finishX","finishY","finishZ"})if(layoutType.getField(axis).getInt(reset)!=0)throw new AssertionError("Reset finish kept an offset on "+axis);
             System.out.println("PASS: independent finish position beyond template bounds, unchanged start and cancel/reset restoration");
             scenery.getMethod("confirm").invoke(null);set(replay,"data",data);scene=masks.getMethod("captureScene").invoke(null);masks.getMethod("set",maskType).invoke(null,scene);
             if(!(Boolean)masks.getMethod("hidden",int.class,int.class,int.class).invoke(null,10,64,20))throw new AssertionError("Missing finish terrain discarded the valid start island mask");
@@ -365,7 +367,7 @@ public final class ForgeSmokeMain {
             Object wide=recording.getConstructor(java.util.List.class,java.util.List.class,boolean.class).newInstance(Arrays.asList(f,endFrame),Arrays.asList(terrain,neighbour,finish),false);
             set(replay,"data",wide);set(viewer,"field_70165_t",10.5);set(viewer,"field_70163_u",65.0);set(viewer,"field_70161_v",20.5);
             scenery.getMethod("beginPreview",template).invoke(null,pairTemplate);scenery.getMethod("moveStart",int.class,int.class,int.class).invoke(null,1,2,0);scenery.getMethod("moveFinish",int.class,int.class,int.class).invoke(null,30,4,0);scenery.getMethod("rotate").invoke(null);scenery.getMethod("confirm").invoke(null);
-            Object fixedLayout=scenery.getMethod("layout").invoke(null),before=scenery.getMethod("copyBounds").invoke(null);
+            Object fixedLayout=scenery.getMethod("layout").invoke(null);scenery.getMethod("applyPreset",template,layoutType).invoke(null,pairTemplate,fixedLayout);Object before=scenery.getMethod("copyBounds").invoke(null);
             Object shiftedFrame=frame.getConstructor(double.class,double.class,double.class).newInstance(11.5,65.0,20.5);
             wide=recording.getConstructor(java.util.List.class,java.util.List.class,boolean.class).newInstance(Arrays.asList(shiftedFrame,endFrame),Arrays.asList(terrain,neighbour,finish),false);set(replay,"data",wide);
             for(double cameraX:new double[]{11.5,40.5,500,10.5}){
