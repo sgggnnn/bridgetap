@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.11.1](https://github.com/sgggnnn/bridgetap/releases/tag/v1.11.1) - Bundled islands removed
+
+- Remove the bundled islands: Anniversary, Default, Fall Island, Halloween, Speedcubing, Summer, Winter and the Bastion sample. BridgeTap does not have permission to distribute them.
+- Open **Islands & blocks** on **My islands** when there is no default island. Islands already installed by an earlier version stay on your computer.
+
 ## [1.11.0](https://github.com/sgggnnn/bridgetap/releases/tag/v1.11.0) - New menus and eight styles
 
 Stable release for Forge and OneClient. It includes the three 1.11.0 previews below.

@@ -28,7 +28,8 @@ SOURCES = ("BridgeConfig", "BridgeSettingsScreen", "BridgeHUD", "BridgeLayoutScr
 # Classes of the base edition that the new menu styles replace.
 REMOVED = ("VanillaMenu", "VanillaUiCanvas")
 LANG = "assets/bridgetap/lang/en_US.lang"
-ISLANDS = "assets/bridgetap/islands/defaults"
+# The base edition still contains islands that BridgeTap may no longer distribute.
+ISLANDS = "assets/bridgetap/islands/"
 
 
 def pick(folder, pattern):
@@ -73,12 +74,12 @@ def build(args, work):
     updates = {p.relative_to(classes).as_posix(): p.read_bytes() for p in classes.rglob("*.class")}
     updates["fabric.mod.json"] = (ROOT / "src/main/resources/fabric.mod.json").read_bytes()
     updates[LANG] = (ROOT / "src/main/resources" / LANG).read_bytes()
-    for island in sorted((ROOT / "src/main/resources" / ISLANDS).glob("*.btisland")):
-        updates[f"{ISLANDS}/{island.name}"] = island.read_bytes()
     version = json.loads(updates["fabric.mod.json"])["version"]
     built = work / "counters.jar"
     with zipfile.ZipFile(base) as original, zipfile.ZipFile(built, "w", zipfile.ZIP_DEFLATED) as result:
         for item in original.infolist():
+            if item.filename.startswith(ISLANDS):
+                continue
             if item.filename.startswith(str(PACKAGE.as_posix()) + "/") and item.filename.split("/")[-1].split(".")[0].split("$")[0] in REMOVED:
                 continue
             result.writestr(item, updates.pop(item.filename, original.read(item)))

@@ -1,7 +1,7 @@
 # Automatic custom islands
 
 1. Stand on the start platform of your bridge lane.
-2. Open **Islands & blocks** and choose a default or saved island.
+2. Open **Islands & blocks** and choose a saved island.
 3. Click **Place island**. When the lane is detected, both islands are applied immediately.
 
 The fit uses the walkable platform edges to match orientation, bridge gap and finish elevation. Copied decorations do not determine the distance. A finish pressure plate, including iron and gold, helps distinguish your finish from neighbouring start platforms. In replays the recorded start is used even if the free camera is elsewhere.

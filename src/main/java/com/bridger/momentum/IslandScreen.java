@@ -8,14 +8,14 @@ import net.minecraft.unmapped.*;
 /** Island gallery: choose an island by its picture, preview it in the world, then confirm. */
 public final class IslandScreen extends BridgeScreen {
     private final C_85740840 parent;
-    private List<Path> files=Collections.emptyList();private int tab=4,page,selected;
+    private List<Path> files=Collections.emptyList();private int tab,page,selected;private boolean defaults;
     private String name="",message="Stand on your start island, choose an island here, then click Place island.";
     private final Map<Path,String> names=new HashMap<>();
     private final Map<Path,IslandTemplate> loaded=new HashMap<>();
     private final Set<Path> invalid=new HashSet<>();
     private ReplayData replay;private RunHistory.Run replayRun;private String replayLabel="No replay selected";
     private boolean choosingKey;private Path deleting,renaming;private String renameText="";private final Map<Path,String> pictures=new HashMap<>();
-    public IslandScreen(C_85740840 parent){this.parent=parent;replay=ReplaySession.recording();if(replay!=null)replayLabel=ReplaySession.recordingName();refresh();}
+    public IslandScreen(C_85740840 parent){this.parent=parent;replay=ReplaySession.recording();if(replay!=null)replayLabel=ReplaySession.recordingName();run(()->defaults=!IslandLibrary.list("defaults").isEmpty());tab=defaults?4:0;refresh();}
     public IslandScreen(C_85740840 parent,RunHistory.Run run){this(parent);if(replay==null&&run!=null){replayRun=run;replayLabel=run.displayName();}}
     private interface Operation{void run()throws Exception;}
     private void run(Operation op){try{op.run();}catch(Exception ex){message=ex.getMessage()==null?"Operation failed":ex.getMessage();}}
@@ -67,7 +67,7 @@ public final class IslandScreen extends BridgeScreen {
         int right=right();title("Islands",X,8,UiTheme.LIGHT);clipped(message,X,20,right-X-150,MUTED);
         button("Import",right-132,10,60,20,true,tab==3,()->switchTab(3));button("Refresh",right-64,10,64,20,true,false,()->{refresh();message="Island list updated.";});
         MenuSkin.divider(ui,X,34,right-X);
-        int x=X;x=section("Default islands",4,x);x=section("My islands",0,x);x=section("From a replay",1,x);x=section("Select blocks",2,x);if(tab==3)section("Import folder",3,x);
+        int x=X;if(defaults)x=section("Default islands",4,x);x=section("My islands",0,x);x=section("From a replay",1,x);x=section("Select blocks",2,x);if(tab==3)section("Import folder",3,x);
         if(tab==1)copyReplay();else if(tab==2)copyRegion();else library();
         if(dropdown.equals("more"))moreMenu();if(deleting!=null)deleteModal();if(renaming!=null)renameModal();if(choosingKey)keyModal();
     }

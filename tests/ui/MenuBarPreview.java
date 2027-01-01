@@ -62,8 +62,10 @@ public final class MenuBarPreview {
     if(places!=null)for(i=0;i<now.length;i++)check(Math.abs(places[i]-now[i])<=Math.max(2,size[0]*.004),"The list or the bar moves in "+where+": "+places[i]+" / "+now[i]);places=now;
    }
   }
-  IslandScreen gallery=new IslandScreen(ReplayFolderScreen.home());for(String island:new String[]{"Anniversary","Halloween","Winter"}){check(shows(gallery,island),"Island missing in "+style+": "+island);}
-  click(gallery,"Winter");check(((List<?>)get(gallery,"files")).size()==7&&(Integer)get(gallery,"selected")==6,"Clicking a picture selected another island in "+style);check(((IslandTemplate)call(IslandScreen.class,gallery,"current",new Class[]{})).name.equals("Winter"),"Wrong island in "+style);
+  check(IslandLibrary.list("defaults").size()%7==0,"BridgeTap must not install islands");
+  for(String island:new String[]{"Arch","Bay","Cove","Dune","Elm","Fjord","Glen"}){Path local=IslandLibrary.folder("defaults").resolve(island+".btisland");if(!Files.exists(local))TestIslands.paired(island).write(local);}
+  IslandScreen gallery=new IslandScreen(ReplayFolderScreen.home());for(String island:new String[]{"Arch","Dune","Glen"}){check(shows(gallery,island),"Island missing in "+style+": "+island);}
+  click(gallery,"Glen");check(((List<?>)get(gallery,"files")).size()==7&&(Integer)get(gallery,"selected")==6,"Clicking a picture selected another island in "+style);check(((IslandTemplate)call(IslandScreen.class,gallery,"current",new Class[]{})).name.equals("Glen"),"Wrong island in "+style);
   call(IslandScreen.class,gallery,"key",new Class[]{int.class},200);check((Integer)get(gallery,"selected")==2,"Up arrow did not move one row in "+style);
   for(String action:new String[]{"Place island","Preview / Adjust","Materials","Remove","Random island","Import","Refresh"})check(shows(gallery,action),"Action missing in "+style+": "+action);
   click(gallery,"More...");for(String action:new String[]{"Save a copy","Export","Open folder","Auto reapply: OFF","Focus: OFF"})check(shows(gallery,action),"Menu entry missing in "+style+": "+action);check((Boolean)call(BridgeScreen.class,gallery,"clickPreview",new Class[]{int.class,int.class,int.class},400,200,0)&&!shows(gallery,"Export"),"A click outside did not close the menu in "+style);

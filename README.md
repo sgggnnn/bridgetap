@@ -39,13 +39,13 @@ Enable **Jump viewing angle (yaw)** in **OneConfig → BridgeTap → HUD** or **
 
 **1.7.0** adds OneClient HUD integration and RGB colors, per-speed Velo Z decimals with a dedicated color, per-server/shareable island presets, replay MP4 export, fail analysis and McPlay mode folders. Native clip tools are now a separate optional download. See the [1.7.0 release notes](docs/releases/v1.7.0.md).
 
-**1.7.3:** adds adjacent coordinate/velo values, optional X/Z coordinates with their difference, optional per-jump yaw and 9t/12t Fail Tap/4b coordinates. It also adds confirmed, checksum-verified updates with deferred JAR replacement and supported OneClient restart. See the [update guide](docs/UPDATES.md). It also includes Default, Halloween, Summer, Winter, Fall Island and Speedcubing scenery in the new **Defaults** island tab. Each model includes both endpoints. Personal copies, placement and presets use the existing tools.
+**1.7.3:** adds adjacent coordinate/velo values, optional X/Z coordinates with their difference, optional per-jump yaw and 9t/12t Fail Tap/4b coordinates. It also adds confirmed, checksum-verified updates with deferred JAR replacement and supported OneClient restart. See the [update guide](docs/UPDATES.md).
 
 **1.7.5** adds independent axis-delta and jump-angle colors, including native OneClient RGB pickers, and fixes Windows update installation after an authenticated connection reset. Versions 1.7.2/1.7.3 need one manual upgrade to obtain the fixed installer. See the [1.7.5 release notes](docs/releases/v1.7.5.md).
 
 **1.8.0** adds keybind profiles, microphone clips, imported 26.2 block appearances and original placement sounds, replay storage controls, a grouped Tools menu and performance improvements. It fixes Forge keybind persistence and OneClient connected-texture compatibility. See the [1.8.0 release notes](docs/releases/v1.8.0.md) and [profiles, audio and appearances guide](docs/PROFILES-AND-APPEARANCES.md).
 
-**1.8.1** adds persistent statistics and minute-level charts, Anniversary islands, and fixes for 12-tick turns, McPlay modes, replay visibility and startup update prompts. See the [1.8.1 release notes](docs/releases/v1.8.1.md).
+**1.8.1** adds persistent statistics and minute-level charts, and fixes for 12-tick turns, McPlay modes, replay visibility and startup update prompts. See the [1.8.1 release notes](docs/releases/v1.8.1.md).
 
 **1.9.0** adds replay bookmarks, automatic jump markers, optional live keystrokes, technique colors and one-click island fitting. Random appearances now change after completed attempts; Auto reapply only restores a missing island. It also improves replay chat/sky support, video presentation, confirmed bridge starts and appearance performance. See the [1.9.0 release notes](docs/releases/v1.9.0.md).
 
@@ -182,7 +182,5 @@ Maintained at [sgggnnn/bridgetap](https://github.com/sgggnnn/bridgetap). Thanks 
 BridgeTap uses Minecraft Forge, Ornithe, Fabric Loader, Mixin, and their mapping tools. Licenses for bundled libraries are included in the JARs under `META-INF/licenses/`.
 
 Replay tick navigation now has no stick cooldown: paused sticks move one tick per action, while playing sticks still skip one second. New v5 recordings keep the initial pose and align block placement and recorded inputs with the start of each tick. v4 recordings with placement provenance are corrected at playback without rewriting their source files; older provenance-free recordings keep their original timing.
-
-The Defaults island library also includes **Anniversary**.
 
 Local preview features: [Sandstone overlays](docs/SANDSTONE-OVERLAYS.md) · [Replay timeline and A/B loops](docs/REPLAY-LOOPS.md).
