@@ -38,5 +38,37 @@
     "sha256": "d4149a5b4d97b227f630976e92e17f145b89e268921a59e53e446a7f0ff823fb",
     "featured": false,
     "status": 204
+  },
+  {
+    "project": "ueMpSLbl",
+    "file": "menu-styles.jpg",
+    "title": "Eight menu styles",
+    "sha256": "3fd14409b2acbb9ce93a9ea686d806696202caa2eb694be4593e024ae524b37a",
+    "featured": false,
+    "status": 204
+  },
+  {
+    "project": "ueMpSLbl",
+    "file": "menu-light-dark.jpg",
+    "title": "Light and dark modes",
+    "sha256": "ce19a217a73453639aed19dd915f4f02bfa2c12c6a07ee758f50d8183bb21d95",
+    "featured": false,
+    "status": 204
+  },
+  {
+    "project": "ueMpSLbl",
+    "file": "placed-blocks.jpg",
+    "title": "Placed blocks",
+    "sha256": "dda33ff79a72cf59c749551c2d0273b20a9001aa4a3bb18a8f6e5d64dcae2e4a",
+    "featured": false,
+    "status": 204
+  },
+  {
+    "project": "ueMpSLbl",
+    "file": "islands-gallery.jpg",
+    "title": "Islands gallery",
+    "sha256": "33e4609bc4ce9f55f62dc55bff7d814cf6e84db9de2e072aeea33950eddf5cbf",
+    "featured": false,
+    "status": 204
   }
 ]
